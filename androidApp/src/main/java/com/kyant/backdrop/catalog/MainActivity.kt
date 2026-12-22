@@ -3,39 +3,22 @@ package com.kyant.backdrop.catalog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.core.view.WindowCompat
+import androidx.activity.enableEdgeToEdge
 
 class MainActivity : ComponentActivity() {
+    private val prefs by lazy { getSharedPreferences("glass", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        loadSettings()
-
-        setContent {
-            MainContent()
-        }
+        enableEdgeToEdge()
+        tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
+        setContent { MainContent() }
     }
 
-    override fun onResume() {
-        super.onResume()
-        // Picks up changes made in the settings screen
-        loadSettings()
-    }
-
-    private fun loadSettings() {
-        val prefs = getSharedPreferences(SettingsActivity.PREFS, MODE_PRIVATE)
-        DockSettings.setDockTransparencyPercent(
-            prefs.getInt(
-                SettingsActivity.KEY_DOCK_TRANSPARENCY,
-                DockSettings.DEFAULT_DOCK_TRANSPARENCY_PERCENT
-            )
-        )
-        DockSettings.setThumbTransparencyPercent(
-            prefs.getInt(
-                SettingsActivity.KEY_THUMB_TRANSPARENCY,
-                DockSettings.DEFAULT_THUMB_TRANSPARENCY_PERCENT
-            )
-        )
+    override fun onStop() {
+        super.onStop()
+        val e = prefs.edit()
+        tunes.forEach { e.putFloat(it.name, it.get()) }
+        e.apply()
     }
 }
