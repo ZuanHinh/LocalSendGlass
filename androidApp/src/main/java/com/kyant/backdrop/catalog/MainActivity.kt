@@ -16,6 +16,12 @@ abstract class BaseActivity : ComponentActivity() {
 
     protected fun load() {
         enableEdgeToEdge()
+        @Suppress("DEPRECATION")
+        val d = windowManager.defaultDisplay
+        d.supportedModes
+            .filter { it.physicalWidth == d.mode.physicalWidth && it.physicalHeight == d.mode.physicalHeight }
+            .maxByOrNull { it.refreshRate }
+            ?.let { m -> window.attributes = window.attributes.apply { preferredDisplayModeId = m.modeId } }
         tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
         Share.alias = prefs.getString("alias", Build.MODEL)!!
         Share.quickSave = prefs.getBoolean("quickSave", false)
