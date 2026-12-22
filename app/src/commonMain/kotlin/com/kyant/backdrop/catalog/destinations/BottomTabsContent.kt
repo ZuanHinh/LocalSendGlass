@@ -117,6 +117,11 @@ fun BottomTabsContent() {
                 }
             }
 
+            com.kyant.backdrop.catalog.TunePanel(
+                dockBackdrop,
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 56.dp)
+            )
+
             LiquidBottomTabs(
                 selectedTabIndex = { selectedTabIndex },
                 onTabSelected = { selectedTabIndex = it },

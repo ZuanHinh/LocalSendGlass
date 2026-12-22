@@ -15,6 +15,12 @@ object DockSettings {
     /** Opacity of the tint seen by the floating thumb (the bubble shown while pressing). */
     var thumbAlpha by mutableFloatStateOf(1f - DEFAULT_THUMB_TRANSPARENCY_PERCENT / 100f)
 
+    var blur by mutableFloatStateOf(8f)
+    var lensHeight by mutableFloatStateOf(24f)
+    var lensAmount by mutableFloatStateOf(24f)
+    var thumbLensHeight by mutableFloatStateOf(10f)
+    var thumbLensAmount by mutableFloatStateOf(14f)
+
     fun setDockTransparencyPercent(percent: Int) {
         containerAlpha = 1f - percent.coerceIn(0, 100) / 100f
     }
