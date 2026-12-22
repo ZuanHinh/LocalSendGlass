@@ -1,6 +1,11 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.ui.graphics.graphicsLayer
@@ -97,6 +102,14 @@ fun MainContent() {
                 }
                 item { BasicText(Share.status, style = style(1)) }
             }
+        }
+        val logo = Share.logo
+        if (tab == 0 && logo != null) {
+            val spin = rememberInfiniteTransition(label = "logo")
+            val angle = spin.animateFloat(0f, 360f,
+                infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "angle")
+            Image(logo, "LocalSend", Modifier.align(Alignment.Center).size(180.dp)
+                .graphicsLayer { rotationZ = angle.value })
         }
         LiquidBottomTabs(
             selectedTabIndex = { tab }, onTabSelected = { tab = it },

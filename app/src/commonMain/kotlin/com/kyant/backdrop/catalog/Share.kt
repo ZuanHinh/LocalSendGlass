@@ -13,6 +13,7 @@ object Share {
     var answer: (Boolean) -> Unit = {}
     val peers = mutableStateMapOf<String, Peer>()
     var dockWidth by mutableStateOf(220f)
+    var logo: androidx.compose.ui.graphics.ImageBitmap? = null
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

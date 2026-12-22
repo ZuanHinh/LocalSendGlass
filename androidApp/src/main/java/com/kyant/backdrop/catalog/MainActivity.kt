@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.asImageBitmap
 
 abstract class BaseActivity : ComponentActivity() {
     protected val prefs by lazy { getSharedPreferences("glass", MODE_PRIVATE) }
@@ -27,6 +28,7 @@ abstract class BaseActivity : ComponentActivity() {
         Share.quickSave = prefs.getBoolean("quickSave", false)
         Share.dockWidth = prefs.getFloat("dockWidth", 220f)
         for (i in 0..3) Share.weights[i] = prefs.getFloat("weight$i", Share.weights[i])
+        Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
                 .setFontVariationSettings("'wght' $w").setWeight(w).build() else Typeface.DEFAULT
