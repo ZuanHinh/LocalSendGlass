@@ -1,9 +1,7 @@
-name: Build debug APK
-on:
-  workflow_dispatch:
-  push:
+name: Build APK
+on: [push, workflow_dispatch]
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,8 +10,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew :androidApp:assembleDebug --no-daemon
+      - run: chmod +x gradlew && ./gradlew :androidApp:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: androidApp-debug
+          name: LocalSendGlass-apk
           path: androidApp/build/outputs/apk/debug/*.apk
