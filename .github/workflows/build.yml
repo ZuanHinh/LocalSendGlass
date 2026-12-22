@@ -1,5 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -10,8 +12,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew :androidApp:assembleDebug && mv androidApp/build/outputs/apk/debug/*.apk "androidApp/build/outputs/apk/debug/LocalSend Glass.apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: LocalSendGlass-apk
-          path: androidApp/build/outputs/apk/debug/*.apk
+      - run: chmod +x gradlew && ./gradlew :androidApp:assembleRelease
+      - name: Sign and release
+        env:
+          KEY: ${{ secrets.KEYSTORE_B64 }}
+          PASS: ${{ secrets.KEYSTORE_PASS }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/k.p12"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks "$RUNNER_TEMP/k.p12" --ks-pass env:PASS --out LocalSend-Glass.apk androidApp/build/outputs/apk/release/*.apk
+          gh release create "build-$GITHUB_RUN_NUMBER" LocalSend-Glass.apk --title "LocalSend Glass build $GITHUB_RUN_NUMBER" --notes "$GITHUB_SHA" --target "$GITHUB_SHA"
