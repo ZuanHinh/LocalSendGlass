@@ -10,7 +10,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew :androidApp:assembleDebug
+      - run: chmod +x gradlew && ./gradlew :androidApp:assembleDebug && mv androidApp/build/outputs/apk/debug/*.apk "androidApp/build/outputs/apk/debug/LocalSend Glass.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: LocalSendGlass-apk

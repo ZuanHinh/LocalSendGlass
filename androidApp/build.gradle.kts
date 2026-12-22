@@ -9,7 +9,7 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.kyant.backdrop.catalog"
+        applicationId = "com.android.zuanhinh.localsend"
         minSdk = 23
         targetSdk = 37
         versionCode = 1
