@@ -1,6 +1,9 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -8,7 +11,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
-import com.kyant.backdrop.catalog.utils.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.ColorFilter
@@ -66,7 +68,8 @@ fun MainContent() {
     val dark = isSystemInDarkTheme()
     var settings by rememberSaveable { mutableStateOf(false) }
     val fg = if (dark) Color.White else Color.Black
-    BackHandler(settings) { settings = false }
+    var back by remember { mutableFloatStateOf(0f) }
+    PredictiveBack(settings, { back = it }) { settings = false }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
@@ -107,11 +110,21 @@ fun MainContent() {
                 }
             }
         }
-        LiquidButton({ settings = true }, background,
-            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp)) {
+        LiquidButton({ back = 0f; settings = true }, background,
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).size(48.dp), horizontalPadding = 0.dp) {
             Image(icons[2], "Cài đặt", Modifier.size(22.dp), colorFilter = ColorFilter.tint(fg))
         }
-        AnimatedVisibility(settings, Modifier.align(Alignment.BottomCenter),
+        AnimatedVisibility(settings, enter = fadeIn(), exit = fadeOut()) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - back * 0.5f }
+                .background(Color.Black.copy(alpha = 0.4f))
+                .pointerInput(Unit) { detectTapGestures { settings = false } })
+        }
+        AnimatedVisibility(settings, Modifier.align(Alignment.BottomCenter).graphicsLayer {
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+            scaleX = 1f - back * 0.08f
+            scaleY = scaleX
+            translationY = back * 64.dp.toPx()
+        },
             enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             SettingsSheet { settings = false }
         }
@@ -119,55 +132,96 @@ fun MainContent() {
 }
 
 @Composable
-private fun SettingsSheet(onClose: () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val sheet = rememberLayerBackdrop()
-    val color = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-    Box(Modifier.fillMaxWidth().fillMaxHeight(0.92f)
-        .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))
-        .pointerInput(Unit) { detectTapGestures { } }) {
-        Box(Modifier.fillMaxSize().layerBackdrop(sheet).background(color))
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 80.dp, bottom = 60.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item { BasicText("Tên thiết bị", style = style(1)) }
-            item { BasicTextField(Share.alias, { Share.alias = it }, Modifier.fillMaxWidth(), textStyle = style(1, 20), singleLine = true) }
-            item { LiquidButton({ Share.quickSave = !Share.quickSave }, sheet) {
-                BasicText(if (Share.quickSave) "Lưu nhanh: Bật" else "Lưu nhanh: Tắt", style = style(2)) } }
-            item {
-                BasicText("Chiều rộng thanh dock: ${Share.dockWidth.toInt()}", style = style(1))
-                LiquidSlider({ Share.dockWidth }, { Share.dockWidth = it }, 140f..340f, 1f, sheet, Modifier.padding(vertical = 12.dp))
-            }
-            items(4) { i ->
-                BasicText("Độ dày chữ – ${Share.weightNames[i]}: ${Share.weights[i].toInt()}", style = style(1))
-                LiquidSlider({ Share.weights[i] }, { Share.weights[i] = it }, 100f..900f, 1f, sheet, Modifier.padding(vertical = 12.dp))
-            }
+private fun Card(title: String, content: @Composable ColumnScope.(com.kyant.backdrop.Backdrop) -> Unit) {
+    val layer = rememberLayerBackdrop()
+    val color = if (isSystemInDarkTheme()) Color(0xFF2C2C2E) else Color.White
+    Column {
+        BasicText(title, Modifier.padding(start = 20.dp, bottom = 8.dp), style = style(0, 14))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))) {
+            Box(Modifier.matchParentSize().layerBackdrop(layer).background(color))
+            Column(Modifier.padding(20.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content(layer) }
         }
-        BasicText("Cài đặt", Modifier.align(Alignment.TopCenter).padding(top = 26.dp), style = style(0, 18))
-        LiquidButton(onClose, sheet, Modifier.align(Alignment.TopEnd).padding(16.dp)) {
+    }
+}
+
+@Composable
+private fun SliderRow(label: String, value: String, slider: @Composable () -> Unit) {
+    Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+            BasicText(label, Modifier.weight(1f), style = style(1))
+            BasicText(value, style = style(1).copy(color = Color(0xFF8E8E93)))
+        }
+        Box(Modifier.padding(horizontal = 6.dp)) { slider() }
+    }
+}
+
+@Composable
+private fun Sheet(title: String, onClose: (() -> Unit)?, modifier: Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val layer = rememberLayerBackdrop()
+    Box(modifier.pointerInput(Unit) { detectTapGestures { } }) {
+        Box(Modifier.matchParentSize().layerBackdrop(layer).background(if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)))
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 88.dp, bottom = 60.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp), content = content)
+        BasicText(title, Modifier.align(Alignment.TopCenter).padding(top = 28.dp), style = style(0, 18))
+        if (onClose != null) LiquidButton(onClose, layer,
+            Modifier.align(Alignment.TopEnd).padding(16.dp).size(48.dp), horizontalPadding = 0.dp) {
             Image(icons[3], "Đóng", Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
         }
     }
 }
 
 @Composable
-fun GlassSettings() {
-    val background = rememberLayerBackdrop()
-    val dark = isSystemInDarkTheme()
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
-        LazyColumn(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
-            item { BasicText("Liquid Glass", Modifier.padding(vertical = 16.dp), style = style(0, 30)) }
-            item { LiquidButton({ tunes.forEach { it.set(it.default) } }, background) { BasicText("Đặt lại tất cả", style = style(2)) } }
-            items(tunes, key = { it.name }) { t ->
-                BasicText("${t.label}: ${(t.get() * 100).roundToInt() / 100f}", Modifier.padding(top = 16.dp), style = style(1))
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    listOf("−" to -1f, "+" to 1f).forEach { (sign, d) ->
-                        BasicText(sign, Modifier.clickable { t.set((t.get() + d * (t.max - t.min) / 200f).coerceIn(t.min, t.max)) }.padding(16.dp, 4.dp), style = style(2, 22))
-                    }
+private fun SettingsSheet(onClose: () -> Unit) {
+    Sheet("Cài đặt", onClose, Modifier.fillMaxWidth().fillMaxHeight(0.92f)
+        .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))) {
+        item {
+            Card("Thiết bị") { backdrop ->
+                BasicTextField(Share.alias, { Share.alias = it }, Modifier.fillMaxWidth(), textStyle = style(1, 18), singleLine = true)
+                LiquidButton({ Share.quickSave = !Share.quickSave }, backdrop) {
+                    BasicText(if (Share.quickSave) "Lưu nhanh: Bật" else "Lưu nhanh: Tắt", style = style(2))
                 }
-                LiquidSlider(t.get, t.set, t.min..t.max, 0.01f, background, Modifier.padding(vertical = 8.dp))
             }
         }
+        item {
+            Card("Thanh dock") { backdrop ->
+                SliderRow("Chiều rộng", "${Share.dockWidth.toInt()}") {
+                    LiquidSlider({ Share.dockWidth }, { Share.dockWidth = it }, 140f..340f, 1f, backdrop)
+                }
+            }
+        }
+        item {
+            Card("Độ dày chữ") { backdrop ->
+                for (i in 0..3) SliderRow(Share.weightNames[i], "${Share.weights[i].toInt()}") {
+                    LiquidSlider({ Share.weights[i] }, { Share.weights[i] = it }, 100f..900f, 1f, backdrop)
+                }
+            }
+        }
+    }
+}
+
+private fun group(name: String) = when {
+    name.startsWith("thumb") || name.startsWith("chroma") -> "Viên kính nổi"
+    name.contains("Rim") || name.startsWith("button") || name.contains("Highlight") -> "Viền sáng và viền đen"
+    else -> "Thanh dock"
+}
+
+@Composable
+fun GlassSettings() {
+    
+    Sheet("Liquid Glass", null, Modifier.fillMaxSize().statusBarsPadding()) {
+        tunes.groupBy { group(it.name) }.forEach { (title, list) ->
+            item(key = title) {
+                Card(title) { backdrop ->
+                    list.forEach { t ->
+                        SliderRow(t.label, "${(t.get() * 100).roundToInt() / 100f}") {
+                            LiquidSlider(t.get, t.set, t.min..t.max, 0.01f, backdrop)
+                        }
+                    }
+                }
+            }
+        }
+        item { Card("Khác") { b -> LiquidButton({ tunes.forEach { it.set(it.default) } }, b) { BasicText("Đặt lại tất cả", style = style(2)) } } }
     }
 }

@@ -204,6 +204,16 @@ class LocalSend(private val context: Context) {
         catch (e: Exception) { context.contentResolver.delete(uri, null, null); throw e }
     }
 
+    // Luon dua chung chi ra, khong phu thuoc danh sach CA ma may nhan goi y
+    private val clientKey = object : X509ExtendedKeyManager() {
+        override fun chooseClientAlias(types: Array<String>?, issuers: Array<java.security.Principal>?, socket: Socket?) = "localsend"
+        override fun getClientAliases(type: String?, issuers: Array<java.security.Principal>?) = arrayOf("localsend")
+        override fun chooseServerAlias(type: String?, issuers: Array<java.security.Principal>?, socket: Socket?): String? = null
+        override fun getServerAliases(type: String?, issuers: Array<java.security.Principal>?): Array<String>? = null
+        override fun getCertificateChain(alias: String?) = arrayOf(keys.getCertificate("localsend") as X509Certificate)
+        override fun getPrivateKey(alias: String?) = keys.getKey("localsend", null) as java.security.PrivateKey
+    }
+
     private fun open(p: Peer, path: String): HttpURLConnection {
         val c = URL("${if (p.https) "https" else "http"}://${p.ip}:${p.port}$API$path").openConnection() as HttpURLConnection
         if (c is HttpsURLConnection) {
@@ -216,7 +226,7 @@ class LocalSend(private val context: Context) {
                 }
                 override fun getAcceptedIssuers() = arrayOf<X509Certificate>()
             }
-            c.sslSocketFactory = SSLContext.getInstance("TLS").apply { init(KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, null) }.keyManagers, arrayOf(trust), null) }.socketFactory
+            c.sslSocketFactory = SSLContext.getInstance("TLS").apply { init(arrayOf(clientKey), arrayOf(trust), null) }.socketFactory
             c.hostnameVerifier = HostnameVerifier { _, _ -> true }
         }
         c.requestMethod = "POST"
