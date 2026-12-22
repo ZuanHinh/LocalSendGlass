@@ -1,0 +1,223 @@
+package com.kyant.backdrop.catalog
+
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import org.json.JSONObject
+import java.io.*
+import java.net.*
+import java.security.MessageDigest
+import java.security.cert.X509Certificate
+import java.util.UUID
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.*
+import kotlin.concurrent.thread
+
+private const val PORT = 53317
+private const val API = "/api/localsend/v2/"
+
+class LocalSend(private val context: Context) {
+    private val me = UUID.randomUUID().toString()
+    private val group = InetAddress.getByName("224.0.0.167")
+    private var server: ServerSocket? = null
+    private var udp: MulticastSocket? = null
+    private val lock = (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("ls")
+    private var session = ""
+    private val files = HashMap<String, Pair<String, String>>() // id -> token, name
+
+    private fun info() = JSONObject().put("alias", Share.alias).put("version", "2.1")
+        .put("deviceModel", Build.MODEL).put("deviceType", "mobile").put("fingerprint", me)
+        .put("port", PORT).put("protocol", "http").put("download", false)
+
+    fun start() = guard {
+        lock.acquire()
+        val s = ServerSocket(PORT).also { server = it }
+        thread { while (!s.isClosed) guard { val c = s.accept(); thread { guard { c.use(::serve) } } } }
+        val u = MulticastSocket(PORT).also { udp = it; it.joinGroup(group) }
+        thread {
+            val buf = ByteArray(8192)
+            while (!u.isClosed) guard {
+                val p = DatagramPacket(buf, buf.size)
+                u.receive(p)
+                val j = JSONObject(String(p.data, 0, p.length))
+                val peer = add(j, p.address.hostAddress!!)
+                if (peer != null && j.optBoolean("announce")) guard { post(peer, "register", info()) }
+            }
+        }
+        scan()
+    }
+
+    fun stop() {
+        server?.close(); udp?.close()
+        if (lock.isHeld) lock.release()
+    }
+
+    fun scan() { thread { guard {
+        val b = info().put("announce", true).toString().toByteArray()
+        udp?.send(DatagramPacket(b, b.size, group, PORT))
+    } } }
+
+    private fun guard(block: () -> Unit) {
+        try { block() } catch (e: Exception) {
+            if (e !is SocketException) Share.status = "Lỗi: ${e.message}"
+        }
+    }
+
+    private fun add(j: JSONObject, ip: String): Peer? {
+        val id = j.optString("fingerprint")
+        if (id.isEmpty() || id == me) return null
+        return Peer(j.optString("alias", ip), ip, j.optInt("port", PORT), j.optString("protocol") == "https", id)
+            .also { Share.peers[id] = it }
+    }
+
+    private fun InputStream.line(): String {
+        val out = ByteArrayOutputStream()
+        while (true) { val c = read(); if (c < 0 || c == '\n'.code) break; if (c != '\r'.code) out.write(c) }
+        return out.toString("UTF-8")
+    }
+
+    private fun InputStream.copy(out: OutputStream, size: Long) {
+        val buf = ByteArray(65536)
+        var left = size
+        while (left > 0) {
+            val n = read(buf, 0, minOf(left, buf.size.toLong()).toInt())
+            if (n < 0) throw IOException("mất kết nối")
+            out.write(buf, 0, n); left -= n
+        }
+    }
+
+    private fun serve(c: Socket) {
+        val input = BufferedInputStream(c.getInputStream())
+        val target = input.line().split(" ").getOrElse(1) { return }
+        val headers = HashMap<String, String>()
+        while (true) { val l = input.line(); if (l.isEmpty()) break; headers[l.substringBefore(':').lowercase()] = l.substringAfter(':').trim() }
+        fun body(out: OutputStream) {
+            if (headers["transfer-encoding"] == "chunked") while (true) {
+                val n = input.line().substringBefore(';').trim().toLong(16)
+                if (n == 0L) break
+                input.copy(out, n); input.line()
+            } else input.copy(out, headers["content-length"]?.toLong() ?: 0)
+        }
+        fun json() = ByteArrayOutputStream().also { body(it) }.toString("UTF-8")
+        fun reply(code: Int, text: String = "{}") {
+            val b = text.toByteArray()
+            c.getOutputStream().apply {
+                write("HTTP/1.1 $code OK\r\nContent-Type: application/json\r\nContent-Length: ${b.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                write(b); flush()
+            }
+        }
+        val ip = c.inetAddress.hostAddress!!
+        val q = Uri.parse(target)
+        when (q.path?.removePrefix(API)) {
+            "register" -> { add(JSONObject(json()), ip); reply(200, info().toString()) }
+            "info" -> reply(200, info().toString())
+            "prepare-upload" -> {
+                val j = JSONObject(json())
+                val list = j.getJSONObject("files")
+                val from = j.getJSONObject("info").optString("alias", ip)
+                if (!Share.quickSave) {
+                    if (Share.ask != null) return reply(409)
+                    val answers = LinkedBlockingQueue<Boolean>()
+                    Share.answer = { answers.offer(it) }
+                    Share.ask = "$from muốn gửi ${list.length()} tệp"
+                    val ok = answers.poll(60, TimeUnit.SECONDS)
+                    Share.ask = null
+                    if (ok != true) return reply(403)
+                }
+                session = UUID.randomUUID().toString()
+                files.clear()
+                val tokens = JSONObject()
+                for (id in list.keys()) {
+                    val token = UUID.randomUUID().toString()
+                    files[id] = token to File(list.getJSONObject(id).getString("fileName")).name
+                    tokens.put(id, token)
+                }
+                reply(200, JSONObject().put("sessionId", session).put("files", tokens).toString())
+            }
+            "upload" -> {
+                val f = files[q.getQueryParameter("fileId")]
+                if (f == null || f.first != q.getQueryParameter("token") || session != q.getQueryParameter("sessionId")) return reply(403)
+                Share.status = "Đang nhận ${f.second}"
+                save(f.second) { body(it) }
+                Share.status = "Đã nhận ${f.second}"
+                reply(200)
+            }
+            "cancel" -> { files.clear(); reply(200) }
+            else -> reply(404)
+        }
+    }
+
+    private fun save(name: String, write: (OutputStream) -> Unit) {
+        if (Build.VERSION.SDK_INT < 29) {
+            File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name).outputStream().use(write)
+            return
+        }
+        val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name) }
+        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)!!
+        try { context.contentResolver.openOutputStream(uri)!!.use(write) }
+        catch (e: Exception) { context.contentResolver.delete(uri, null, null); throw e }
+    }
+
+    private fun open(p: Peer, path: String): HttpURLConnection {
+        val c = URL("${if (p.https) "https" else "http"}://${p.ip}:${p.port}$API$path").openConnection() as HttpURLConnection
+        if (c is HttpsURLConnection) {
+            // Chỉ tin chứng chỉ có SHA-256 trùng fingerprint của thiết bị
+            val trust = object : X509TrustManager {
+                override fun checkClientTrusted(chain: Array<X509Certificate>, type: String) = Unit
+                override fun checkServerTrusted(chain: Array<X509Certificate>, type: String) {
+                    val hash = MessageDigest.getInstance("SHA-256").digest(chain[0].encoded).joinToString("") { "%02x".format(it) }
+                    if (!hash.equals(p.fingerprint, true)) throw java.security.cert.CertificateException("Sai chứng chỉ")
+                }
+                override fun getAcceptedIssuers() = arrayOf<X509Certificate>()
+            }
+            c.sslSocketFactory = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory
+            c.hostnameVerifier = HostnameVerifier { _, _ -> true }
+        }
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.connectTimeout = 5000
+        return c
+    }
+
+    private fun post(p: Peer, path: String, j: JSONObject): Pair<Int, String> {
+        val c = open(p, path)
+        c.setRequestProperty("Content-Type", "application/json")
+        c.outputStream.use { it.write(j.toString().toByteArray()) }
+        val code = c.responseCode
+        return code to if (code == 200) c.inputStream.bufferedReader().readText() else ""
+    }
+
+    fun send(p: Peer, uris: List<Uri>) { thread { guard {
+        if (uris.isEmpty()) { Share.status = "Chưa chọn tệp"; return@guard }
+        val meta = JSONObject()
+        uris.forEachIndexed { i, uri ->
+            context.contentResolver.query(uri, null, null, null, null)!!.use {
+                it.moveToFirst()
+                meta.put("$i", JSONObject().put("id", "$i")
+                    .put("fileName", it.getString(it.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)))
+                    .put("size", it.getLong(it.getColumnIndexOrThrow(OpenableColumns.SIZE)))
+                    .put("fileType", context.contentResolver.getType(uri) ?: "application/octet-stream"))
+            }
+        }
+        Share.status = "Chờ ${p.alias} đồng ý"
+        val (code, text) = post(p, "prepare-upload", JSONObject().put("info", info()).put("files", meta))
+        if (code != 200) { Share.status = "Không gửi được (mã $code)"; return@guard }
+        val r = JSONObject(text)
+        val tokens = r.getJSONObject("files")
+        for (id in tokens.keys()) {
+            val f = meta.getJSONObject(id)
+            Share.status = "Đang gửi ${f.getString("fileName")}"
+            val c = open(p, "upload?sessionId=${r.getString("sessionId")}&fileId=$id&token=${tokens.getString(id)}")
+            c.setFixedLengthStreamingMode(f.getLong("size"))
+            c.outputStream.use { out -> context.contentResolver.openInputStream(uris[id.toInt()])!!.use { it.copyTo(out) } }
+            if (c.responseCode != 200) throw IOException("mã ${c.responseCode}")
+        }
+        Share.status = "Đã gửi xong"
+    } } }
+}

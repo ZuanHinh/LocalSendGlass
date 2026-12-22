@@ -12,8 +12,8 @@ android {
         applicationId = "com.android.zuanhinh.localsend"
         minSdk = 23
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         androidResources.localeFilters += arrayOf("en")
     }
 

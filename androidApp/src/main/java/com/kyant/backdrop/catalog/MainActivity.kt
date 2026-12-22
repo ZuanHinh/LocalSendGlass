@@ -1,24 +1,70 @@
 package com.kyant.backdrop.catalog
 
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.text.font.FontFamily
 
-class MainActivity : ComponentActivity() {
-    private val prefs by lazy { getSharedPreferences("glass", MODE_PRIVATE) }
+abstract class BaseActivity : ComponentActivity() {
+    protected val prefs by lazy { getSharedPreferences("glass", MODE_PRIVATE) }
+    private val faces = HashMap<Int, FontFamily>()
+
+    protected fun load() {
+        enableEdgeToEdge()
+        tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
+        Share.alias = prefs.getString("alias", Build.MODEL)!!
+        Share.quickSave = prefs.getBoolean("quickSave", false)
+        for (i in 0..3) Share.weights[i] = prefs.getFloat("weight$i", Share.weights[i])
+        Share.face = { w -> faces.getOrPut(w) {
+            val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
+                .setFontVariationSettings("'wght' $w").setWeight(w).build() else Typeface.DEFAULT
+            FontFamily(androidx.compose.ui.text.font.Typeface(t))
+        } }
+    }
+}
+
+class MainActivity : BaseActivity() {
+    private val net by lazy { LocalSend(applicationContext) }
+    private var uris = listOf<Uri>()
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
+        uris = it
+        Share.picked = it.size
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
-        val face = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
-            .setFontVariationSettings("'wght' 500").build() else Typeface.DEFAULT
-        val font = FontFamily(androidx.compose.ui.text.font.Typeface(face))
-        setContent { MainContent(font) }
+        load()
+        Share.pick = { picker.launch(arrayOf("*/*")) }
+        Share.send = { net.send(it, uris) }
+        Share.scan = { net.scan() }
+        setContent { MainContent() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        load()
+        net.start()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        net.stop()
+        val e = prefs.edit().putString("alias", Share.alias).putBoolean("quickSave", Share.quickSave)
+        for (i in 0..3) e.putFloat("weight$i", Share.weights[i])
+        e.apply()
+    }
+}
+
+class GlassSettingsActivity : BaseActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        load()
+        setContent { GlassSettings() }
     }
 
     override fun onStop() {

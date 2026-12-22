@@ -1,0 +1,22 @@
+package com.kyant.backdrop.catalog
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.text.font.FontFamily
+
+data class Peer(val alias: String, val ip: String, val port: Int, val https: Boolean, val fingerprint: String)
+
+object Share {
+    var alias by mutableStateOf("LocalSend Glass")
+    var quickSave by mutableStateOf(false)
+    var status by mutableStateOf("")
+    var ask by mutableStateOf<String?>(null)
+    var answer: (Boolean) -> Unit = {}
+    val peers = mutableStateMapOf<String, Peer>()
+    var picked by mutableStateOf(0)
+    var pick: () -> Unit = {}
+    var send: (Peer) -> Unit = {}
+    var scan: () -> Unit = {}
+    var face: (Int) -> FontFamily = { FontFamily.Default }
+    val weightNames = listOf("Tiêu đề", "Nội dung", "Chữ trên nút", "Chữ thanh dưới")
+    val weights = mutableStateListOf(700f, 500f, 500f, 500f)
+}

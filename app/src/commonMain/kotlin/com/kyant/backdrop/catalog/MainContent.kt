@@ -27,38 +27,9 @@ import com.kyant.backdrop.catalog.components.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-class Tune(val name: String, val label: String, val get: () -> Float, val set: (Float) -> Unit) {
-    val default = get()
-    val max = maxOf(abs(default) * 3f, 1f)
-    val min = if (default < 0f) -max else 0f
-}
-
-val tunes = listOf(
-    Tune("containerAlpha", "Độ đục thanh dock", { DockSettings.containerAlpha }, { DockSettings.containerAlpha = it }),
-    Tune("thumbAlpha", "Độ đục viên nổi", { DockSettings.thumbAlpha }, { DockSettings.thumbAlpha = it }),
-    Tune("thumbBlack", "Viên kính nổi màu đen", { DockSettings.thumbBlack }, { DockSettings.thumbBlack = it }),
-    Tune("thumbBlackAlpha", "Độ đậm viên kính đen", { DockSettings.thumbBlackAlpha }, { DockSettings.thumbBlackAlpha = it }),
-    Tune("thumbBlackDark", "Độ tối nền xuyên qua kính đen", { DockSettings.thumbBlackDark }, { DockSettings.thumbBlackDark = it }),
-    Tune("chromaStrength", "Độ quang sai của viên nổi", { DockSettings.chromaStrength }, { DockSettings.chromaStrength = it }),
-    Tune("chromaTop", "Quang sai ở cạnh trên (so với phần còn lại)", { DockSettings.chromaTop }, { DockSettings.chromaTop = it }),
-    Tune("darkRimWidth", "Độ rộng viền đen trái / phải (180°)", { DockSettings.darkRimWidth }, { DockSettings.darkRimWidth = it }),
-    Tune("darkRimWidthTop", "Độ rộng viền đen trên / dưới (90°)", { DockSettings.darkRimWidthTop }, { DockSettings.darkRimWidthTop = it }),
-    Tune("darkRimTopPercent", "Viền đen cạnh trên/dưới (90°)", { DockSettings.darkRimTopPercent }, { DockSettings.darkRimTopPercent = it }),
-    Tune("lightRimScale", "Viền đen ở giao diện sáng", { DockSettings.lightRimScale }, { DockSettings.lightRimScale = it }),
-    Tune("dockDarkRim", "Độ đen viền đen – thanh dock", { DockSettings.dockDarkRim }, { DockSettings.dockDarkRim = it }),
-    Tune("dockHighlightBrightness", "Độ sáng viền sáng – thanh dock", { DockSettings.dockHighlightBrightness }, { DockSettings.dockHighlightBrightness = it }),
-    Tune("dockRefractionPercent", "Độ khúc xạ – thanh dock", { DockSettings.dockRefractionPercent }, { DockSettings.dockRefractionPercent = it }),
-    Tune("buttonDarkRim", "Độ đen viền đen – nút kính", { DockSettings.buttonDarkRim }, { DockSettings.buttonDarkRim = it }),
-    Tune("dockBlurDp", "Độ mờ nền của thanh dock", { DockSettings.dockBlurDp }, { DockSettings.dockBlurDp = it }),
-    Tune("thumbBlurDp", "Độ mờ của bóng nổi", { DockSettings.thumbBlurDp }, { DockSettings.thumbBlurDp = it }),
-    Tune("dockLightLevel", "Độ sáng thanh dock (giao diện sáng)", { DockSettings.dockLightLevel }, { DockSettings.dockLightLevel = it }),
-    Tune("dockDarkLevel", "Độ sáng thanh dock (giao diện tối)", { DockSettings.dockDarkLevel }, { DockSettings.dockDarkLevel = it }),
-    Tune("tabFadePercent", "Độ trong suốt chữ xanh khi có ảnh phía sau dock", { DockSettings.tabFadePercent }, { DockSettings.tabFadePercent = it }),
-    Tune("tabLiftPercent", "Độ sáng chữ xanh khi có ảnh phía sau dock", { DockSettings.tabLiftPercent }, { DockSettings.tabLiftPercent = it })
-)
-
-private val titles = listOf("Nhận", "Gửi", "Cài đặt")
-
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.font.FontWeight
 private fun icon(d: String) = ImageVector.Builder("i", 24.dp, 24.dp, 24f, 24f)
     .addPath(PathParser().parsePathString(d).toNodes(), fill = SolidColor(Color.Black)).build()
 
@@ -69,51 +40,91 @@ private val icons = listOf(
     icon("M9.6 23Q7.7 22.6 6.3 21.8L6.4 20.6Q6.5 19.4 5.6 18.6Q4.8 17.8 3.7 17.9L2.4 18Q1.5 16.6 1.1 14.9L2.1 14Q3 13.3 3 12.1Q3 11 2.1 10.2L1 9.3Q1.4 7.6 2.2 6.3L3.7 6.4Q4.8 6.4 5.6 5.6Q6.5 4.9 6.4 3.7L6.3 2.2Q7.6 1.4 9.3 1L10.3 2Q11 2.9 12.2 2.9Q13.3 2.9 14 2L14.9 1.1Q16.6 1.5 18 2.4L18 3.7Q17.9 4.9 18.7 5.6Q19.4 6.4 20.6 6.4L21.8 6.3Q22.6 7.7 23 9.5L22.2 10.2Q21.4 11 21.4 12.1Q21.4 13.3 22.2 14L22.9 14.7Q22.5 16.5 21.6 18L20.6 17.9Q19.4 17.8 18.7 18.6Q17.9 19.4 18 20.6L18 21.6Q16.6 22.5 14.7 22.9L14 22.2Q13.3 21.4 12.2 21.4Q11 21.4 10.3 22.2ZM12 16.7Q13.9 16.7 15.3 15.3Q16.7 13.9 16.7 12Q16.7 10.1 15.3 8.7Q13.9 7.3 12 7.3Q10.1 7.3 8.7 8.7Q7.3 10 7.3 12Q7.3 13.9 8.7 15.3Q10.1 16.7 12 16.7Z")
 )
 
+private val titles = listOf("Nhận", "Gửi", "Cài đặt")
+
 @Composable
-fun MainContent(font: FontFamily) {
+fun style(kind: Int, size: Int = 15): TextStyle {
+    val w = Share.weights[kind].toInt()
+    return TextStyle(if (isSystemInDarkTheme()) Color.White else Color.Black, size.sp,
+        fontWeight = FontWeight(w), fontFamily = Share.face(w))
+}
+
+@Composable
+fun MainContent() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val background = rememberLayerBackdrop()
     val content = rememberLayerBackdrop()
     val dark = isSystemInDarkTheme()
-    val fg = if (dark) Color.White else Color.Black
-    val white = TextStyle(fg, 15.sp, fontFamily = font)
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().layerBackdrop(background)
-            .background(if (dark) Color.Black else Color.White))
+        Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
-            BasicText(titles[tab], Modifier.padding(vertical = 16.dp), style = TextStyle(fg, 34.sp, fontFamily = font))
-            when (tab) {
-                0 -> BasicText("Chức năng nhận file chưa làm", style = white)
-                1 -> LiquidButton({}, background) { BasicText("Chọn file (chưa hoạt động)", style = white) }
-                else -> LazyColumn(contentPadding = PaddingValues(bottom = 140.dp)) {
-                    item {
-                        LiquidButton({ tunes.forEach { it.set(it.default) } }, background) {
-                            BasicText("Đặt lại tất cả", style = white)
+            BasicText(titles[tab], Modifier.padding(vertical = 16.dp), style = style(0, 34))
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 140.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                @Composable fun button(label: String, onClick: () -> Unit) =
+                    LiquidButton(onClick, background) { BasicText(label, style = style(2)) }
+                when (tab) {
+                    0 -> {
+                        item { BasicText("Tên máy: ${Share.alias}\nGiữ app đang mở để nhận tệp.", style = style(1)) }
+                        Share.ask?.let { q ->
+                            item { BasicText(q, style = style(1)) }
+                            item { button("Đồng ý") { Share.answer(true) } }
+                            item { button("Từ chối") { Share.answer(false) } }
                         }
                     }
-                    items(tunes, key = { it.name }) { t ->
-                        fun nudge(d: Float) = t.set((t.get() + d * (t.max - t.min) / 200f).coerceIn(t.min, t.max))
-                        Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                            LiquidButton({ nudge(-1f) }, background) { BasicText("−", style = white) }
-                            BasicText("${t.label}\n${(t.get() * 100).roundToInt() / 100f}", Modifier.weight(1f).padding(horizontal = 8.dp), style = white)
-                            LiquidButton({ nudge(1f) }, background) { BasicText("+", style = white) }
+                    1 -> {
+                        item { button("Chọn tệp (${Share.picked})") { Share.pick() } }
+                        item { button("Tìm thiết bị") { Share.scan() } }
+                        items(Share.peers.values.toList(), key = { it.fingerprint }) { p ->
+                            button("Gửi đến ${p.alias} (${p.ip})") { Share.send(p) }
                         }
-                        LiquidSlider(t.get, t.set, t.min..t.max, 0.01f, background, Modifier.padding(vertical = 12.dp))
+                    }
+                    else -> {
+                        item { BasicText("Tên thiết bị", style = style(1)) }
+                        item { BasicTextField(Share.alias, { Share.alias = it }, Modifier.fillMaxWidth(), textStyle = style(1, 20), singleLine = true) }
+                        item { button(if (Share.quickSave) "Lưu nhanh: Bật" else "Lưu nhanh: Tắt") { Share.quickSave = !Share.quickSave } }
+                        items(4) { i ->
+                            BasicText("Độ dày chữ – ${Share.weightNames[i]}: ${Share.weights[i].toInt()}", style = style(1))
+                            LiquidSlider({ Share.weights[i] }, { Share.weights[i] = it }, 100f..900f, 1f, background, Modifier.padding(vertical = 12.dp))
+                        }
                     }
                 }
+                item { BasicText(Share.status, style = style(1)) }
             }
         }
         LiquidBottomTabs(
-            selectedTabIndex = { tab },
-            onTabSelected = { tab = it },
-            backdrop = rememberCombinedBackdrop(background, content),
-            tabsCount = titles.size,
+            selectedTabIndex = { tab }, onTabSelected = { tab = it },
+            backdrop = rememberCombinedBackdrop(background, content), tabsCount = titles.size,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(36.dp, 0.dp, 36.dp, 24.dp)
         ) {
-            titles.forEachIndexed { i, title -> LiquidBottomTab({ tab = i }) {
-                Image(icons[i], title, Modifier.size(24.dp), colorFilter = ColorFilter.tint(fg))
-                BasicText(title, style = white.copy(fontSize = 12.sp))
-            } }
+            titles.forEachIndexed { i, title ->
+                LiquidBottomTab({ tab = i }) {
+                    Image(icons[i], title, Modifier.size(24.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
+                    BasicText(title, style = style(3, 12))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun GlassSettings() {
+    val background = rememberLayerBackdrop()
+    val dark = isSystemInDarkTheme()
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
+        LazyColumn(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
+            item { BasicText("Liquid Glass", Modifier.padding(vertical = 16.dp), style = style(0, 30)) }
+            item { LiquidButton({ tunes.forEach { it.set(it.default) } }, background) { BasicText("Đặt lại tất cả", style = style(2)) } }
+            items(tunes, key = { it.name }) { t ->
+                BasicText("${t.label}: ${(t.get() * 100).roundToInt() / 100f}", Modifier.padding(top = 16.dp), style = style(1))
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                    listOf("−" to -1f, "+" to 1f).forEach { (sign, d) ->
+                        BasicText(sign, Modifier.clickable { t.set((t.get() + d * (t.max - t.min) / 200f).coerceIn(t.min, t.max)) }.padding(16.dp, 4.dp), style = style(2, 22))
+                    }
+                }
+                LiquidSlider(t.get, t.set, t.min..t.max, 0.01f, background, Modifier.padding(vertical = 8.dp))
+            }
         }
     }
 }
