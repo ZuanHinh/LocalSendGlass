@@ -56,13 +56,16 @@ class LocalSend(private val context: Context) {
 
     private fun info() = JSONObject().put("alias", Share.alias).put("version", "2.1")
         .put("deviceModel", Build.MODEL).put("deviceType", "mobile").put("fingerprint", me)
-        .put("port", PORT).put("protocol", "http").put("download", false)
+        .put("port", PORT).put("protocol", "https").put("download", false)
 
     fun start() = guard {
         lock.acquire()
-        val s = ServerSocket(PORT).also { server = it }
+        val tls = SSLContext.getInstance("TLS").apply {
+            init(KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, null) }.keyManagers, null, null)
+        }
+        val s = tls.serverSocketFactory.createServerSocket(PORT).also { server = it }
         thread { while (!s.isClosed) guard { val c = s.accept(); thread { guard { c.use(::serve) } } } }
-        val u = MulticastSocket(PORT).also { udp = it; it.joinGroup(group) }
+        val u = MulticastSocket(PORT).also { u0 -> udp = u0; for (n in interfaces()) guard { u0.joinGroup(InetSocketAddress(group, PORT), n) } }
         thread {
             val buf = ByteArray(8192)
             while (!u.isClosed) guard {
@@ -82,9 +85,23 @@ class LocalSend(private val context: Context) {
     }
 
     fun scan() { thread { guard {
-        val b = info().put("announce", true).toString().toByteArray()
-        udp?.send(DatagramPacket(b, b.size, group, PORT))
+        val b = info().put("announce", true).put("announcement", true).toString().toByteArray()
+        val u = udp ?: return@guard
+        val nets = interfaces()
+        if (nets.isEmpty()) Share.status = "Chưa kết nối Wi-Fi"
+        for (n in nets) guard {
+            u.networkInterface = n
+            u.send(DatagramPacket(b, b.size, group, PORT))
+        }
+        Share.status = "IP máy này: " + nets.flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<Inet4Address>().joinToString { it.hostAddress ?: "" }
     } } }
+
+    // Wi-Fi và điểm phát sóng, bỏ qua mạng di động và VPN
+    private fun interfaces() = NetworkInterface.getNetworkInterfaces().toList().filter { n ->
+        n.isUp && (n.name.startsWith("wlan") || n.name.startsWith("ap") || n.name.startsWith("swlan") || n.name.startsWith("eth")) &&
+            n.inetAddresses.toList().any { it is Inet4Address }
+    }
 
     private fun guard(block: () -> Unit) {
         try { block() } catch (e: Exception) {

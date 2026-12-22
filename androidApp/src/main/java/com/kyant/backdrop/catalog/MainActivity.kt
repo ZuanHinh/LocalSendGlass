@@ -61,6 +61,10 @@ class MainActivity : BaseActivity() {
     override fun onStop() {
         super.onStop()
         net.stop()
+    }
+
+    override fun onPause() {
+        super.onPause()
         val e = prefs.edit().putString("alias", Share.alias).putBoolean("quickSave", Share.quickSave).putFloat("dockWidth", Share.dockWidth)
         for (i in 0..3) e.putFloat("weight$i", Share.weights[i])
         e.apply()
@@ -74,8 +78,8 @@ class GlassSettingsActivity : BaseActivity() {
         setContent { GlassSettings() }
     }
 
-    override fun onStop() {
-        super.onStop()
+    override fun onPause() {
+        super.onPause()
         val e = prefs.edit()
         tunes.forEach { e.putFloat(it.name, it.get()) }
         e.apply()
