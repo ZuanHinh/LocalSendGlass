@@ -67,6 +67,7 @@ fun style(kind: Int, size: Int = 15): TextStyle {
 
 @Composable
 fun MainContent() {
+    RimLight.isDark = isSystemInDarkTheme()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val background = rememberLayerBackdrop()
     val content = rememberLayerBackdrop()
@@ -216,12 +217,13 @@ private fun SettingsSheet(onClose: () -> Unit) {
 
 private fun group(name: String) = when {
     name.startsWith("thumb") || name.startsWith("chroma") -> "Viên kính nổi"
-    name.contains("Rim") || name.startsWith("button") || name.contains("Highlight") -> "Viền sáng và viền đen"
+    name.contains("rim") || name.contains("Rim") || name.startsWith("button") || name.contains("Highlight") -> "Viền sáng và viền đen"
     else -> "Thanh dock"
 }
 
 @Composable
 fun GlassSettings() {
+    RimLight.isDark = isSystemInDarkTheme()
     
     Sheet("Liquid Glass", null, Modifier.fillMaxSize().statusBarsPadding()) {
         tunes.groupBy { group(it.name) }.forEach { (title, list) ->

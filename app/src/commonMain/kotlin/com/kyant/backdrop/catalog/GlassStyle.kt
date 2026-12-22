@@ -17,7 +17,7 @@ const val GLASS_DARK_ANGLE = 180f
 fun glassHighlight(brightness: Float, alpha: Float = 1f): Highlight = Highlight(
     alpha = alpha,
     style = HighlightStyle.Default(
-        color = Color.White.copy(alpha = (0.5f * brightness).coerceIn(0f, 1f)),
+        color = Color.White.copy(alpha = (0.5f * brightness * RimLight.factor).coerceIn(0f, 1f)),
         angle = GLASS_LIGHT_ANGLE
     )
 )

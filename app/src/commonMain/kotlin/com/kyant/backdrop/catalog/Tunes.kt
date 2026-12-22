@@ -9,6 +9,8 @@ class Tune(val name: String, val label: String, val get: () -> Float, val set: (
 }
 
 val tunes = listOf(
+    Tune("rimLight", "Độ sáng viền sáng (giao diện sáng)", { RimLight.light }, { RimLight.light = it }),
+    Tune("rimDark", "Độ sáng viền sáng (giao diện tối)", { RimLight.dark }, { RimLight.dark = it }),
     Tune("containerAlpha", "Độ đục thanh dock", { DockSettings.containerAlpha }, { DockSettings.containerAlpha = it }),
     Tune("thumbAlpha", "Độ đục viên nổi", { DockSettings.thumbAlpha }, { DockSettings.thumbAlpha = it }),
     Tune("thumbBlack", "Viên kính nổi màu đen", { DockSettings.thumbBlack }, { DockSettings.thumbBlack = it }),
