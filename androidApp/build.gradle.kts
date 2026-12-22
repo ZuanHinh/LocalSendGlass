@@ -73,3 +73,7 @@ android {
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
     }
 }
+
+composeCompiler {
+    includeComposeMappingFile.set(false)
+}
