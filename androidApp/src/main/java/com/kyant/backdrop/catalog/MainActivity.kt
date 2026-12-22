@@ -1,6 +1,9 @@
 package com.kyant.backdrop.catalog
 
+import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,7 +15,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
-        setContent { MainContent() }
+        val face = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
+            .setFontVariationSettings("'wght' 500").build() else Typeface.DEFAULT
+        val font = FontFamily(androidx.compose.ui.text.font.Typeface(face))
+        setContent { MainContent(font) }
     }
 
     override fun onStop() {
