@@ -8,12 +8,37 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.asImageBitmap
+
+private var loaded = false
 
 abstract class BaseActivity : ComponentActivity() {
     protected val prefs by lazy { getSharedPreferences("glass", MODE_PRIVATE) }
     private val faces = HashMap<Int, FontFamily>()
+
+    @Composable
+    protected fun AutoSave() {
+        LaunchedEffect(Unit) {
+            snapshotFlow {
+                tunes.map { it.name to it.get() } + (0..3).map { "weight$it" to Share.weights[it] } +
+                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave)
+            }.collect { values ->
+                val e = prefs.edit()
+                values.forEach { (k, v) ->
+                    when (v) {
+                        is Float -> e.putFloat(k, v)
+                        is String -> e.putString(k, v)
+                        is Boolean -> e.putBoolean(k, v)
+                    }
+                }
+                e.apply()
+            }
+        }
+    }
 
     protected fun load() {
         enableEdgeToEdge()
@@ -23,11 +48,14 @@ abstract class BaseActivity : ComponentActivity() {
             .filter { it.physicalWidth == d.mode.physicalWidth && it.physicalHeight == d.mode.physicalHeight }
             .maxByOrNull { it.refreshRate }
             ?.let { m -> window.attributes = window.attributes.apply { preferredDisplayModeId = m.modeId } }
-        tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
-        Share.alias = prefs.getString("alias", Build.MODEL)!!
-        Share.quickSave = prefs.getBoolean("quickSave", false)
-        Share.dockWidth = prefs.getFloat("dockWidth", 220f)
-        for (i in 0..3) Share.weights[i] = prefs.getFloat("weight$i", Share.weights[i])
+        if (!loaded) {
+            loaded = true
+            tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
+            Share.alias = prefs.getString("alias", Build.MODEL)!!
+            Share.quickSave = prefs.getBoolean("quickSave", false)
+            Share.dockWidth = prefs.getFloat("dockWidth", 220f)
+            for (i in 0..3) Share.weights[i] = prefs.getFloat("weight$i", Share.weights[i])
+        }
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
@@ -51,7 +79,7 @@ class MainActivity : BaseActivity() {
         Share.pick = { picker.launch(arrayOf("*/*")) }
         Share.send = { net.send(it, uris) }
         Share.scan = { net.scan() }
-        setContent { MainContent() }
+        setContent { AutoSave(); MainContent() }
     }
 
     override fun onStart() {
@@ -77,7 +105,7 @@ class GlassSettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         load()
-        setContent { GlassSettings() }
+        setContent { AutoSave(); GlassSettings() }
     }
 
     override fun onPause() {
