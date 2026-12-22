@@ -8,6 +8,12 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyPairGenerator
+import java.security.KeyStore
+import java.util.Date
+import javax.security.auth.x500.X500Principal
 import org.json.JSONObject
 import java.io.*
 import java.net.*
@@ -23,7 +29,24 @@ private const val PORT = 53317
 private const val API = "/api/localsend/v2/"
 
 class LocalSend(private val context: Context) {
-    private val me = UUID.randomUUID().toString()
+    // Khóa và chứng chỉ riêng của máy, dùng khi máy nhận đòi chứng chỉ phía gửi
+    private val keys = KeyStore.getInstance("AndroidKeyStore").apply {
+        load(null)
+        if (!containsAlias("localsend")) KeyPairGenerator.getInstance("RSA", "AndroidKeyStore").apply {
+            initialize(KeyGenParameterSpec.Builder("localsend",
+                KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_DECRYPT)
+                .setKeySize(2048)
+                .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
+                .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE, KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
+                .setRandomizedEncryptionRequired(false)
+                .setCertificateSubject(X500Principal("CN=LocalSend User"))
+                .setCertificateNotAfter(Date(System.currentTimeMillis() + 3650L * 86400000))
+                .build())
+        }.generateKeyPair()
+    }
+    private val me = MessageDigest.getInstance("SHA-256").digest(keys.getCertificate("localsend").encoded)
+        .joinToString("") { "%02X".format(it) }
     private val group = InetAddress.getByName("224.0.0.167")
     private var server: ServerSocket? = null
     private var udp: MulticastSocket? = null
@@ -176,7 +199,7 @@ class LocalSend(private val context: Context) {
                 }
                 override fun getAcceptedIssuers() = arrayOf<X509Certificate>()
             }
-            c.sslSocketFactory = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory
+            c.sslSocketFactory = SSLContext.getInstance("TLS").apply { init(KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, null) }.keyManagers, arrayOf(trust), null) }.socketFactory
             c.hostnameVerifier = HostnameVerifier { _, _ -> true }
         }
         c.requestMethod = "POST"

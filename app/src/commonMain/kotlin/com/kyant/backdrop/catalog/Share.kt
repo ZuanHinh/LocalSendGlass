@@ -12,6 +12,7 @@ object Share {
     var ask by mutableStateOf<String?>(null)
     var answer: (Boolean) -> Unit = {}
     val peers = mutableStateMapOf<String, Peer>()
+    var dockWidth by mutableStateOf(220f)
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

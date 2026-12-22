@@ -25,6 +25,7 @@ abstract class BaseActivity : ComponentActivity() {
         tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
         Share.alias = prefs.getString("alias", Build.MODEL)!!
         Share.quickSave = prefs.getBoolean("quickSave", false)
+        Share.dockWidth = prefs.getFloat("dockWidth", 220f)
         for (i in 0..3) Share.weights[i] = prefs.getFloat("weight$i", Share.weights[i])
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
@@ -60,7 +61,7 @@ class MainActivity : BaseActivity() {
     override fun onStop() {
         super.onStop()
         net.stop()
-        val e = prefs.edit().putString("alias", Share.alias).putBoolean("quickSave", Share.quickSave)
+        val e = prefs.edit().putString("alias", Share.alias).putBoolean("quickSave", Share.quickSave).putFloat("dockWidth", Share.dockWidth)
         for (i in 0..3) e.putFloat("weight$i", Share.weights[i])
         e.apply()
     }

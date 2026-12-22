@@ -1,6 +1,14 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import com.kyant.backdrop.catalog.utils.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.ColorFilter
@@ -35,12 +43,13 @@ private fun icon(d: String) = ImageVector.Builder("i", 24.dp, 24.dp, 24f, 24f)
 
 // Cupertino Icons (MIT)
 private val icons = listOf(
-    icon("M12 14.6Q11.7 14.6 11.4 14.4L8.3 11.3Q8.1 11.1 8.1 10.8Q8.1 10.2 8.7 10.2Q9 10.2 9.3 10.4L10.7 11.9L11.3 12.6L11.3 11.2V2Q11.3 1.7 11.5 1.4Q11.7 1.2 12 1.2Q12.3 1.2 12.5 1.4Q12.7 1.7 12.7 2V11.2L12.7 12.6L13.3 11.9L14.7 10.4Q15 10.2 15.2 10.2Q15.9 10.2 15.9 10.8Q15.9 11.1 15.7 11.3L12.5 14.4Q12.3 14.6 12 14.6ZM3.9 22.8Q1 22.8 1 19.9V14.7Q1 13.7 1.5 13L4.7 9Q5.6 7.9 6.1 7.5Q6.7 7.2 7.9 7.2H9.5V8.5H7.8Q6.8 8.5 6.1 9.4L2.9 13.5Q2.4 14.2 3.2 14.2H8.9Q9.7 14.2 9.7 15Q9.7 15.9 10.3 16.7Q11 17.4 12 17.4Q13 17.4 13.7 16.7Q14.3 15.9 14.3 15Q14.3 14.2 15 14.2H20.8Q21.6 14.2 21.1 13.5L17.9 9.3Q17.3 8.5 16.2 8.5H14.4V7.2H16.1Q17.3 7.2 17.9 7.5Q18.4 7.9 19.3 9L22.4 13Q23 13.7 23 14.7V19.9Q23 22.8 20 22.8Z"),
-    icon("M14.1 23Q13 23 12.5 21.2L10.8 15.6Q10.6 14.7 11.1 14.1L21.8 2.5Q22 2.3 21.8 2.2Q21.7 2 21.4 2.2L9.9 12.9Q9.4 13.5 8.4 13.2L2.8 11.5Q1 11 1 9.8Q1 8.8 2.6 8.2L20.6 1.3Q21.4 1 21.9 1Q23 1 23 2.1Q23 2.6 22.7 3.4L15.8 21.4Q15.2 23 14.1 23Z"),
-    icon("M9.6 23Q7.7 22.6 6.3 21.8L6.4 20.6Q6.5 19.4 5.6 18.6Q4.8 17.8 3.7 17.9L2.4 18Q1.5 16.6 1.1 14.9L2.1 14Q3 13.3 3 12.1Q3 11 2.1 10.2L1 9.3Q1.4 7.6 2.2 6.3L3.7 6.4Q4.8 6.4 5.6 5.6Q6.5 4.9 6.4 3.7L6.3 2.2Q7.6 1.4 9.3 1L10.3 2Q11 2.9 12.2 2.9Q13.3 2.9 14 2L14.9 1.1Q16.6 1.5 18 2.4L18 3.7Q17.9 4.9 18.7 5.6Q19.4 6.4 20.6 6.4L21.8 6.3Q22.6 7.7 23 9.5L22.2 10.2Q21.4 11 21.4 12.1Q21.4 13.3 22.2 14L22.9 14.7Q22.5 16.5 21.6 18L20.6 17.9Q19.4 17.8 18.7 18.6Q17.9 19.4 18 20.6L18 21.6Q16.6 22.5 14.7 22.9L14 22.2Q13.3 21.4 12.2 21.4Q11 21.4 10.3 22.2ZM12 16.7Q13.9 16.7 15.3 15.3Q16.7 13.9 16.7 12Q16.7 10.1 15.3 8.7Q13.9 7.3 12 7.3Q10.1 7.3 8.7 8.7Q7.3 10 7.3 12Q7.3 13.9 8.7 15.3Q10.1 16.7 12 16.7Z")
+    icon("M6.5 23Q3.4 23 3.4 19.8V4.3Q3.4 1 6.5 1H11.3V8.6Q11.3 10.5 13.2 10.5H20.6V19.8Q20.6 23 17.5 23ZM13.2 9.1Q12.7 9.1 12.7 8.5V1.1Q13.3 1.3 14 2L19.7 7.7Q20.5 8.6 20.5 9.1ZM12.6 20.1 15.4 17.5Q15.7 17.3 15.7 17Q15.7 16.3 15 16.3Q14.6 16.3 14.4 16.5L13.5 17.4L12.7 18.2L12.8 16.6V13.2Q12.8 12.9 12.6 12.6Q12.3 12.4 12 12.4Q11.2 12.4 11.2 13.2V16.6L11.3 18.2L10.5 17.4L9.6 16.5Q9.4 16.3 9.1 16.3Q8.4 16.3 8.4 17Q8.4 17.3 8.6 17.5L11.4 20.1Q11.7 20.4 12 20.4Q12.3 20.4 12.6 20.1Z"),
+    icon("M6.5 23Q3.4 23 3.4 19.8V4.3Q3.4 1 6.5 1H11.3V8.6Q11.3 10.5 13.2 10.5H20.6V19.8Q20.6 23 17.5 23ZM13.2 9.1Q12.7 9.1 12.7 8.5V1.1Q13.3 1.3 14 2L19.7 7.7Q20.5 8.6 20.5 9.1ZM12 20.3Q12.3 20.3 12.6 20.1Q12.8 19.8 12.8 19.5V16.1L12.7 14.5L13.5 15.3L14.4 16.2Q14.6 16.4 15 16.4Q15.7 16.4 15.7 15.8Q15.7 15.4 15.4 15.2L12.6 12.6Q12.3 12.3 12 12.3Q11.7 12.3 11.4 12.6L8.6 15.2Q8.4 15.4 8.4 15.8Q8.4 16.4 9.1 16.4Q9.4 16.4 9.6 16.2L10.5 15.3L11.3 14.5L11.2 16.1V19.5Q11.2 20.3 12 20.3Z"),
+    icon("M9.6 23Q7.7 22.6 6.3 21.8L6.4 20.6Q6.5 19.4 5.6 18.6Q4.8 17.8 3.7 17.9L2.4 18Q1.5 16.6 1.1 14.9L2.1 14Q3 13.3 3 12.1Q3 11 2.1 10.2L1 9.3Q1.4 7.6 2.2 6.3L3.7 6.4Q4.8 6.4 5.6 5.6Q6.5 4.9 6.4 3.7L6.3 2.2Q7.6 1.4 9.3 1L10.3 2Q11 2.9 12.2 2.9Q13.3 2.9 14 2L14.9 1.1Q16.6 1.5 18 2.4L18 3.7Q17.9 4.9 18.7 5.6Q19.4 6.4 20.6 6.4L21.8 6.3Q22.6 7.7 23 9.5L22.2 10.2Q21.4 11 21.4 12.1Q21.4 13.3 22.2 14L22.9 14.7Q22.5 16.5 21.6 18L20.6 17.9Q19.4 17.8 18.7 18.6Q17.9 19.4 18 20.6L18 21.6Q16.6 22.5 14.7 22.9L14 22.2Q13.3 21.4 12.2 21.4Q11 21.4 10.3 22.2ZM12 16.7Q13.9 16.7 15.3 15.3Q16.7 13.9 16.7 12Q16.7 10.1 15.3 8.7Q13.9 7.3 12 7.3Q10.1 7.3 8.7 8.7Q7.3 10 7.3 12Q7.3 13.9 8.7 15.3Q10.1 16.7 12 16.7Z"),
+    icon("M1.5 20.8 10.3 12 1.5 3.2Q0.6 2.4 1.5 1.5Q2.3 0.5 3.2 1.5L12 10.3L20.8 1.5Q21.6 0.5 22.5 1.5Q23.5 2.3 22.5 3.2L13.7 12L22.5 20.8Q23.4 21.6 22.5 22.5Q21.6 23.5 20.8 22.5L12 13.7L3.2 22.5Q2.4 23.3 1.5 22.5Q0.5 21.7 1.5 20.8Z"),
 )
 
-private val titles = listOf("Nhận", "Gửi", "Cài đặt")
+private val titles = listOf("Nhận", "Gửi")
 
 @Composable
 fun style(kind: Int, size: Int = 15): TextStyle {
@@ -55,6 +64,9 @@ fun MainContent() {
     val background = rememberLayerBackdrop()
     val content = rememberLayerBackdrop()
     val dark = isSystemInDarkTheme()
+    var settings by rememberSaveable { mutableStateOf(false) }
+    val fg = if (dark) Color.White else Color.Black
+    BackHandler(settings) { settings = false }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
@@ -79,15 +91,6 @@ fun MainContent() {
                             button("Gửi đến ${p.alias} (${p.ip})") { Share.send(p) }
                         }
                     }
-                    else -> {
-                        item { BasicText("Tên thiết bị", style = style(1)) }
-                        item { BasicTextField(Share.alias, { Share.alias = it }, Modifier.fillMaxWidth(), textStyle = style(1, 20), singleLine = true) }
-                        item { button(if (Share.quickSave) "Lưu nhanh: Bật" else "Lưu nhanh: Tắt") { Share.quickSave = !Share.quickSave } }
-                        items(4) { i ->
-                            BasicText("Độ dày chữ – ${Share.weightNames[i]}: ${Share.weights[i].toInt()}", style = style(1))
-                            LiquidSlider({ Share.weights[i] }, { Share.weights[i] = it }, 100f..900f, 1f, background, Modifier.padding(vertical = 12.dp))
-                        }
-                    }
                 }
                 item { BasicText(Share.status, style = style(1)) }
             }
@@ -95,7 +98,7 @@ fun MainContent() {
         LiquidBottomTabs(
             selectedTabIndex = { tab }, onTabSelected = { tab = it },
             backdrop = rememberCombinedBackdrop(background, content), tabsCount = titles.size,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(36.dp, 0.dp, 36.dp, 24.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).width(Share.dockWidth.dp)
         ) {
             titles.forEachIndexed { i, title ->
                 LiquidBottomTab({ tab = i }) {
@@ -103,6 +106,46 @@ fun MainContent() {
                     BasicText(title, style = style(3, 12))
                 }
             }
+        }
+        LiquidButton({ settings = true }, background,
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp)) {
+            Image(icons[2], "Cài đặt", Modifier.size(22.dp), colorFilter = ColorFilter.tint(fg))
+        }
+        AnimatedVisibility(settings, Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            SettingsSheet { settings = false }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSheet(onClose: () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val sheet = rememberLayerBackdrop()
+    val color = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    Box(Modifier.fillMaxWidth().fillMaxHeight(0.92f)
+        .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))
+        .pointerInput(Unit) { detectTapGestures { } }) {
+        Box(Modifier.fillMaxSize().layerBackdrop(sheet).background(color))
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(top = 80.dp, bottom = 60.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item { BasicText("Tên thiết bị", style = style(1)) }
+            item { BasicTextField(Share.alias, { Share.alias = it }, Modifier.fillMaxWidth(), textStyle = style(1, 20), singleLine = true) }
+            item { LiquidButton({ Share.quickSave = !Share.quickSave }, sheet) {
+                BasicText(if (Share.quickSave) "Lưu nhanh: Bật" else "Lưu nhanh: Tắt", style = style(2)) } }
+            item {
+                BasicText("Chiều rộng thanh dock: ${Share.dockWidth.toInt()}", style = style(1))
+                LiquidSlider({ Share.dockWidth }, { Share.dockWidth = it }, 140f..340f, 1f, sheet, Modifier.padding(vertical = 12.dp))
+            }
+            items(4) { i ->
+                BasicText("Độ dày chữ – ${Share.weightNames[i]}: ${Share.weights[i].toInt()}", style = style(1))
+                LiquidSlider({ Share.weights[i] }, { Share.weights[i] = it }, 100f..900f, 1f, sheet, Modifier.padding(vertical = 12.dp))
+            }
+        }
+        BasicText("Cài đặt", Modifier.align(Alignment.TopCenter).padding(top = 26.dp), style = style(0, 18))
+        LiquidButton(onClose, sheet, Modifier.align(Alignment.TopEnd).padding(16.dp)) {
+            Image(icons[3], "Đóng", Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
         }
     }
 }
