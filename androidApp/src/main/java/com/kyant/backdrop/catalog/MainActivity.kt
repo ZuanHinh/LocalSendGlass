@@ -4,6 +4,8 @@ import android.graphics.Typeface
 import android.content.ComponentName
 import android.content.Intent
 import android.nfc.NfcAdapter
+import android.nfc.Tag
+import android.nfc.tech.Ndef
 import android.nfc.cardemulation.CardEmulation
 import android.net.Uri
 import android.os.Build
@@ -101,6 +103,26 @@ class MainActivity : BaseActivity() {
     private val card by lazy { NfcAdapter.getDefaultAdapter(this) }
     private val service by lazy { ComponentName(this, NfcService::class.java) }
 
+    private var reading = false
+    private val roles = object : Runnable {
+        override fun run() {
+            val want = !NfcShare.active
+            if (want != reading) card?.let {
+                reading = want
+                if (want) it.enableReaderMode(this@MainActivity, { tag -> read(tag) },
+                    NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B, null)
+                else it.disableReaderMode(this@MainActivity)
+            }
+            window.decorView.postDelayed(this, 500)
+        }
+    }
+
+    private fun read(tag: Tag) {
+        val link = Ndef.get(tag)?.cachedNdefMessage?.records?.firstOrNull()?.toUri()
+        if (link?.scheme == "lsglass") runOnUiThread { net.pull(link) }
+        else Share.status = "Máy kia chưa bấm Chạm NFC, hãy thử lại"
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -109,6 +131,7 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         card?.let { CardEmulation.getInstance(it).setPreferredService(this, service) }
+        roles.run()
         intent?.data?.takeIf { it.scheme == "lsglass" }?.let {
             intent.data = null
             net.pull(it)
@@ -130,6 +153,9 @@ class MainActivity : BaseActivity() {
     override fun onPause() {
         super.onPause()
         card?.let { CardEmulation.getInstance(it).unsetPreferredService(this) }
+        window.decorView.removeCallbacks(roles)
+        if (reading) card?.disableReaderMode(this)
+        reading = false
         val e = prefs.edit().putString("alias", Share.alias).putBoolean("quickSave", Share.quickSave).putFloat("dockWidth", Share.dockWidth)
         for (i in 0..3) e.putFloat("weight$i", Share.weights[i])
         e.apply()

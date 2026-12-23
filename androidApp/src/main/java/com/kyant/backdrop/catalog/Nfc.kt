@@ -30,7 +30,7 @@ class NfcService : HostApduService() {
             data.startsWith("00A4040007D2760000850101") -> ok
             data.startsWith("00A4000C02E103") -> { file = hex("000F2000FF00FF0406E104040000FF"); ok }
             data.startsWith("00A4000C02E104") -> {
-                val msg = NdefMessage(arrayOf(NdefRecord.createUri(NfcShare.link))).toByteArray()
+                val msg = NdefMessage(arrayOf(NdefRecord.createUri(NfcShare.link), NdefRecord.createApplicationRecord(packageName))).toByteArray()
                 file = byteArrayOf((msg.size shr 8).toByte(), msg.size.toByte()) + msg
                 ok
             }
