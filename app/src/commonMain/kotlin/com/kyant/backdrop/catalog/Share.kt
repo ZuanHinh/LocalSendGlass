@@ -20,6 +20,7 @@ object Share {
         while (history.size > 100) history.removeAt(history.lastIndex)
     }
     var tags by mutableStateOf("")
+    var closeSize by mutableStateOf(16f)
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

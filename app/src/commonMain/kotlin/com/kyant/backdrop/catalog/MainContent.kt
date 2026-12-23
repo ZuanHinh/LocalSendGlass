@@ -82,10 +82,11 @@ fun MainContent() {
         Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
             BasicText(if (tab == 0) "LocalSend" else titles[tab],
-                Modifier.padding(top = 72.dp, bottom = 4.dp), style = style(0, 34))
+                Modifier.padding(top = 20.dp, start = if (tab == 0) 60.dp else 0.dp)
+                    .height(48.dp).wrapContentHeight(Alignment.CenterVertically), style = style(0, 28))
             val tags = if (Share.tags.isEmpty()) "" else " (${Share.tags})"
             BasicText(if (tab == 0) "Dưới tên ${Share.alias}$tags" else "Bằng tên ${Share.alias}",
-                Modifier.padding(bottom = 20.dp), style = style(1))
+                Modifier.padding(top = 8.dp, bottom = 20.dp), style = style(1))
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 @Composable fun button(label: String, onClick: () -> Unit) =
@@ -115,7 +116,7 @@ fun MainContent() {
             val angle = spin.animateFloat(0f, 360f,
                 infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "angle")
             Image(logo, "LocalSend", Modifier.align(Alignment.TopStart).statusBarsPadding()
-                .padding(start = 20.dp, top = 12.dp).size(48.dp)
+                .padding(start = 20.dp, top = 20.dp).size(48.dp)
                 .graphicsLayer { rotationZ = angle.value },
                 colorFilter = ColorFilter.tint(Color(0xFF0088FF)))
         }
@@ -133,7 +134,7 @@ fun MainContent() {
         }
         // Mot vien kinh duy nhat, hai vung bam
         LiquidButton({}, background,
-            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).height(48.dp),
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(20.dp).height(48.dp),
             horizontalPadding = 4.dp) {
             Box(Modifier.size(40.dp).clickable(interactionSource = null, indication = null) { back = 0f; history = true }, Alignment.Center) {
                 Image(icons[4], "Lịch sử", Modifier.size(22.dp), colorFilter = ColorFilter.tint(fg))
@@ -204,7 +205,7 @@ private fun Sheet(title: String, onClose: (() -> Unit)?, modifier: Modifier, con
         BasicText(title, Modifier.align(Alignment.TopCenter).padding(top = 28.dp), style = style(0, 18))
         if (onClose != null) LiquidButton(onClose, layer,
             Modifier.align(Alignment.TopEnd).padding(16.dp).size(48.dp), horizontalPadding = 0.dp) {
-            Image(icons[3], "Đóng", Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
+            Image(icons[3], "Đóng", Modifier.size(Share.closeSize.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
         }
     }
 }
@@ -225,6 +226,13 @@ private fun SettingsSheet(onClose: () -> Unit) {
             Card("Thanh dock") { backdrop ->
                 SliderRow("Chiều rộng", "${Share.dockWidth.toInt()}") {
                     LiquidSlider({ Share.dockWidth }, { Share.dockWidth = it }, 140f..340f, 1f, backdrop)
+                }
+            }
+        }
+        item {
+            Card("Nút đóng") { backdrop ->
+                SliderRow("Cỡ icon đóng", "${Share.closeSize.toInt()}") {
+                    LiquidSlider({ Share.closeSize }, { Share.closeSize = it }, 10f..32f, 1f, backdrop)
                 }
             }
         }
