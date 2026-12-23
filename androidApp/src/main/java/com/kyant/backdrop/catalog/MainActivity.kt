@@ -25,7 +25,7 @@ abstract class BaseActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             snapshotFlow {
                 tunes.map { it.name to it.get() } + (0..3).map { "weight$it" to Share.weights[it] } +
-                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave)
+                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("history" to Share.history.joinToString("\n"))
             }.collect { values ->
                 val e = prefs.edit()
                 values.forEach { (k, v) ->
@@ -56,6 +56,7 @@ abstract class BaseActivity : ComponentActivity() {
             Share.dockWidth = prefs.getFloat("dockWidth", 220f)
             for (i in 0..3) Share.weights[i] = prefs.getFloat("weight$i", Share.weights[i])
         }
+        if (Share.history.isEmpty()) Share.history.addAll(prefs.getString("history", "")!!.split("\n").filter { it.isNotEmpty() })
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")

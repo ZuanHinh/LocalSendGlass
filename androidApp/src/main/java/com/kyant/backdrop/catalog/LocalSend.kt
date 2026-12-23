@@ -186,6 +186,7 @@ class LocalSend(private val context: Context) {
                 Share.status = "Đang nhận ${f.second}"
                 save(f.second) { body(it) }
                 Share.status = "Đã nhận ${f.second}"
+                Share.log("Đã nhận: ${f.second}")
                 reply(200)
             }
             "cancel" -> { files.clear(); reply(200) }
@@ -267,6 +268,7 @@ class LocalSend(private val context: Context) {
             c.setFixedLengthStreamingMode(f.getLong("size"))
             c.outputStream.use { out -> context.contentResolver.openInputStream(uris[id.toInt()])!!.use { it.copyTo(out) } }
             if (c.responseCode != 200) throw IOException("mã ${c.responseCode}")
+            Share.log("Đã gửi đến ${p.alias}: ${f.getString("fileName")}")
         }
         Share.status = "Đã gửi xong"
     } } }

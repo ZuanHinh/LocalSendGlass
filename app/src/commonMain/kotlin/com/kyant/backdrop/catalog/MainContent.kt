@@ -52,8 +52,9 @@ private fun icon(d: String) = ImageVector.Builder("i", 24.dp, 24.dp, 24f, 24f)
 private val icons = listOf(
     icon("M6.5 23Q3.4 23 3.4 19.8V4.3Q3.4 1 6.5 1H11.3V8.6Q11.3 10.5 13.2 10.5H20.6V19.8Q20.6 23 17.5 23ZM13.2 9.1Q12.7 9.1 12.7 8.5V1.1Q13.3 1.3 14 2L19.7 7.7Q20.5 8.6 20.5 9.1ZM12.6 20.1 15.4 17.5Q15.7 17.3 15.7 17Q15.7 16.3 15 16.3Q14.6 16.3 14.4 16.5L13.5 17.4L12.7 18.2L12.8 16.6V13.2Q12.8 12.9 12.6 12.6Q12.3 12.4 12 12.4Q11.2 12.4 11.2 13.2V16.6L11.3 18.2L10.5 17.4L9.6 16.5Q9.4 16.3 9.1 16.3Q8.4 16.3 8.4 17Q8.4 17.3 8.6 17.5L11.4 20.1Q11.7 20.4 12 20.4Q12.3 20.4 12.6 20.1Z"),
     icon("M6.5 23Q3.4 23 3.4 19.8V4.3Q3.4 1 6.5 1H11.3V8.6Q11.3 10.5 13.2 10.5H20.6V19.8Q20.6 23 17.5 23ZM13.2 9.1Q12.7 9.1 12.7 8.5V1.1Q13.3 1.3 14 2L19.7 7.7Q20.5 8.6 20.5 9.1ZM12 20.3Q12.3 20.3 12.6 20.1Q12.8 19.8 12.8 19.5V16.1L12.7 14.5L13.5 15.3L14.4 16.2Q14.6 16.4 15 16.4Q15.7 16.4 15.7 15.8Q15.7 15.4 15.4 15.2L12.6 12.6Q12.3 12.3 12 12.3Q11.7 12.3 11.4 12.6L8.6 15.2Q8.4 15.4 8.4 15.8Q8.4 16.4 9.1 16.4Q9.4 16.4 9.6 16.2L10.5 15.3L11.3 14.5L11.2 16.1V19.5Q11.2 20.3 12 20.3Z"),
-    icon("M9.6 23Q7.7 22.6 6.3 21.8L6.4 20.6Q6.5 19.4 5.6 18.6Q4.8 17.8 3.7 17.9L2.4 18Q1.5 16.6 1.1 14.9L2.1 14Q3 13.3 3 12.1Q3 11 2.1 10.2L1 9.3Q1.4 7.6 2.2 6.3L3.7 6.4Q4.8 6.4 5.6 5.6Q6.5 4.9 6.4 3.7L6.3 2.2Q7.6 1.4 9.3 1L10.3 2Q11 2.9 12.2 2.9Q13.3 2.9 14 2L14.9 1.1Q16.6 1.5 18 2.4L18 3.7Q17.9 4.9 18.7 5.6Q19.4 6.4 20.6 6.4L21.8 6.3Q22.6 7.7 23 9.5L22.2 10.2Q21.4 11 21.4 12.1Q21.4 13.3 22.2 14L22.9 14.7Q22.5 16.5 21.6 18L20.6 17.9Q19.4 17.8 18.7 18.6Q17.9 19.4 18 20.6L18 21.6Q16.6 22.5 14.7 22.9L14 22.2Q13.3 21.4 12.2 21.4Q11 21.4 10.3 22.2ZM12 16.7Q13.9 16.7 15.3 15.3Q16.7 13.9 16.7 12Q16.7 10.1 15.3 8.7Q13.9 7.3 12 7.3Q10.1 7.3 8.7 8.7Q7.3 10 7.3 12Q7.3 13.9 8.7 15.3Q10.1 16.7 12 16.7Z"),
+    icon("M5 10.3Q5.7 11 5.7 12Q5.7 13 5 13.7Q4.3 14.3 3.3 14.3Q2.4 14.3 1.7 13.7Q1 13 1 12Q1 11 1.7 10.3Q2.4 9.7 3.3 9.7Q4.3 9.7 5 10.3ZM13.7 10.3Q14.3 11 14.3 12Q14.3 13 13.7 13.7Q13 14.3 12 14.3Q11 14.3 10.3 13.7Q9.7 13 9.7 12Q9.7 11 10.3 10.3Q11 9.7 12 9.7Q13 9.7 13.7 10.3ZM22.3 10.3Q23 11 23 12Q23 13 22.3 13.7Q21.6 14.3 20.7 14.3Q19.7 14.3 19 13.7Q18.3 13 18.3 12Q18.3 11 19 10.3Q19.7 9.7 20.7 9.7Q21.6 9.7 22.3 10.3Z"),
     icon("M1.5 20.8 10.3 12 1.5 3.2Q0.6 2.4 1.5 1.5Q2.3 0.5 3.2 1.5L12 10.3L20.8 1.5Q21.6 0.5 22.5 1.5Q23.5 2.3 22.5 3.2L13.7 12L22.5 20.8Q23.4 21.6 22.5 22.5Q21.6 23.5 20.8 22.5L12 13.7L3.2 22.5Q2.4 23.3 1.5 22.5Q0.5 21.7 1.5 20.8Z"),
+    icon("M12 23Q7.5 23 4.3 19.8Q1 16.5 1 12Q1 7.5 4.2 4.2Q7.5 1 12 1Q16.4 1 19.7 4.3Q23 7.5 23 12Q23 16.5 19.7 19.8Q16.5 23 12 23ZM5.5 18.5Q8.2 21.1 12 21.1Q15.8 21.1 18.5 18.5Q21.2 15.8 21.2 12Q21.2 8.2 18.5 5.5Q15.8 2.9 12 2.9Q8.2 2.9 5.5 5.5Q2.9 8.2 2.9 12Q2.9 15.8 5.5 18.5ZM6.3 13.2Q5.6 13.2 5.6 12.4Q5.6 12.1 5.8 11.9Q6 11.6 6.3 11.6H11.3V5.2Q11.3 4.4 12 4.4Q12.3 4.4 12.5 4.6Q12.7 4.9 12.7 5.2V12.4Q12.7 13.2 12 13.2Z"),
 )
 
 private val titles = listOf("Nhận", "Gửi")
@@ -73,9 +74,10 @@ fun MainContent() {
     val content = rememberLayerBackdrop()
     val dark = isSystemInDarkTheme()
     var settings by rememberSaveable { mutableStateOf(false) }
+    var history by rememberSaveable { mutableStateOf(false) }
     val fg = if (dark) Color.White else Color.Black
     var back by remember { mutableFloatStateOf(0f) }
-    PredictiveBack(settings, { back = it }) { settings = false }
+    PredictiveBack(settings || history, { back = it }) { settings = false; history = false }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
@@ -124,14 +126,18 @@ fun MainContent() {
                 }
             }
         }
-        LiquidButton({ back = 0f; settings = true }, background,
-            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).size(48.dp), horizontalPadding = 0.dp) {
-            Image(icons[2], "Cài đặt", Modifier.size(22.dp), colorFilter = ColorFilter.tint(fg))
-        }
-        AnimatedVisibility(settings, enter = fadeIn(), exit = fadeOut()) {
+        LiquidButtonPair(
+            backdrop = background, height = 48.dp, gap = 0.dp,
+            onFirstClick = { back = 0f; history = true },
+            onSecondClick = { back = 0f; settings = true },
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
+            firstContent = { Image(icons[4], "Lịch sử", Modifier.align(Alignment.Center).size(22.dp), colorFilter = ColorFilter.tint(fg)) },
+            secondContent = { Image(icons[2], "Cài đặt", Modifier.align(Alignment.Center).size(22.dp), colorFilter = ColorFilter.tint(fg)) }
+        )
+        AnimatedVisibility(settings || history, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - back * 0.5f }
                 .background(Color.Black.copy(alpha = 0.4f))
-                .pointerInput(Unit) { detectTapGestures { settings = false } })
+                .pointerInput(Unit) { detectTapGestures { settings = false; history = false } })
         }
         AnimatedVisibility(settings, Modifier.align(Alignment.BottomCenter).graphicsLayer {
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
@@ -141,6 +147,15 @@ fun MainContent() {
         },
             enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             SettingsSheet { settings = false }
+        }
+        AnimatedVisibility(history, Modifier.align(Alignment.BottomCenter).graphicsLayer {
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+            scaleX = 1f - back * 0.08f
+            scaleY = scaleX
+            translationY = back * 64.dp.toPx()
+        },
+            enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            HistorySheet { history = false }
         }
     }
 }
@@ -238,5 +253,21 @@ fun GlassSettings() {
             }
         }
         item { Card("Khác") { b -> LiquidButton({ tunes.forEach { it.set(it.default) } }, b) { BasicText("Đặt lại tất cả", style = style(2)) } } }
+    }
+}
+
+@Composable
+private fun HistorySheet(onClose: () -> Unit) {
+    Sheet("Lịch sử", onClose, Modifier.fillMaxWidth().fillMaxHeight(0.92f)
+        .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))) {
+        item {
+            Card("Gần đây") { backdrop ->
+                if (Share.history.isEmpty()) BasicText("Chưa có tệp nào", style = style(1))
+                Share.history.forEach { BasicText(it, style = style(1)) }
+                if (Share.history.isNotEmpty()) LiquidButton({ Share.history.clear() }, backdrop) {
+                    BasicText("Xóa lịch sử", style = style(2))
+                }
+            }
+        }
     }
 }

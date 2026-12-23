@@ -14,6 +14,11 @@ object Share {
     val peers = mutableStateMapOf<String, Peer>()
     var dockWidth by mutableStateOf(220f)
     var logo: androidx.compose.ui.graphics.ImageBitmap? = null
+    val history = mutableStateListOf<String>()
+    fun log(text: String) {
+        history.add(0, text.replace("\n", " "))
+        while (history.size > 100) history.removeAt(history.lastIndex)
+    }
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}
