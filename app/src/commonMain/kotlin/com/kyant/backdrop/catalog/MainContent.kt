@@ -126,14 +126,17 @@ fun MainContent() {
                 }
             }
         }
-        LiquidButtonPair(
-            backdrop = background, height = 48.dp, gap = 0.dp,
-            onFirstClick = { back = 0f; history = true },
-            onSecondClick = { back = 0f; settings = true },
-            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
-            firstContent = { Image(icons[4], "Lịch sử", Modifier.align(Alignment.Center).size(22.dp), colorFilter = ColorFilter.tint(fg)) },
-            secondContent = { Image(icons[2], "Cài đặt", Modifier.align(Alignment.Center).size(22.dp), colorFilter = ColorFilter.tint(fg)) }
-        )
+        // Mot vien kinh duy nhat, hai vung bam
+        LiquidButton({}, background,
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).height(48.dp),
+            horizontalPadding = 4.dp) {
+            Box(Modifier.size(40.dp).clickable { back = 0f; history = true }, Alignment.Center) {
+                Image(icons[4], "Lịch sử", Modifier.size(22.dp), colorFilter = ColorFilter.tint(fg))
+            }
+            Box(Modifier.size(40.dp).clickable { back = 0f; settings = true }, Alignment.Center) {
+                Image(icons[2], "Cài đặt", Modifier.size(22.dp), colorFilter = ColorFilter.tint(fg))
+            }
+        }
         AnimatedVisibility(settings || history, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - back * 0.5f }
                 .background(Color.Black.copy(alpha = 0.4f))
