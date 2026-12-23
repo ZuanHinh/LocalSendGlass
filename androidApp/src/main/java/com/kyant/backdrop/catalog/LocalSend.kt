@@ -244,17 +244,11 @@ class LocalSend(private val context: Context) {
         return code to if (code == 200) c.inputStream.bufferedReader().readText() else ""
     }
 
-    fun send(p: Peer, uris: List<Uri>) { thread { guard {
-        if (uris.isEmpty()) { Share.status = "Chưa chọn tệp"; return@guard }
+    fun send(p: Peer, items: List<Outgoing>) { thread { guard {
+        if (items.isEmpty()) { Share.status = "Chưa chọn gì để gửi"; return@guard }
         val meta = JSONObject()
-        uris.forEachIndexed { i, uri ->
-            context.contentResolver.query(uri, null, null, null, null)!!.use {
-                it.moveToFirst()
-                meta.put("$i", JSONObject().put("id", "$i")
-                    .put("fileName", it.getString(it.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)))
-                    .put("size", it.getLong(it.getColumnIndexOrThrow(OpenableColumns.SIZE)))
-                    .put("fileType", context.contentResolver.getType(uri) ?: "application/octet-stream"))
-            }
+        items.forEachIndexed { i, f ->
+            meta.put("$i", JSONObject().put("id", "$i").put("fileName", f.name).put("size", f.size).put("fileType", f.type))
         }
         Share.status = "Chờ ${p.alias} đồng ý"
         val (code, text) = post(p, "prepare-upload", JSONObject().put("info", info()).put("files", meta))
@@ -262,14 +256,34 @@ class LocalSend(private val context: Context) {
         val r = JSONObject(text)
         val tokens = r.getJSONObject("files")
         for (id in tokens.keys()) {
-            val f = meta.getJSONObject(id)
-            Share.status = "Đang gửi ${f.getString("fileName")}"
+            val f = items[id.toInt()]
+            Share.status = "Đang gửi ${f.name}"
             val c = open(p, "upload?sessionId=${r.getString("sessionId")}&fileId=$id&token=${tokens.getString(id)}")
-            c.setFixedLengthStreamingMode(f.getLong("size"))
-            c.outputStream.use { out -> context.contentResolver.openInputStream(uris[id.toInt()])!!.use { it.copyTo(out) } }
+            c.setFixedLengthStreamingMode(f.size)
+            c.outputStream.use { out -> f.open().use { it.copyTo(out) } }
             if (c.responseCode != 200) throw IOException("mã ${c.responseCode}")
-            Share.log("Đã gửi đến ${p.alias}: ${f.getString("fileName")}")
+            Share.log("Đã gửi đến ${p.alias}: ${f.name}")
         }
         Share.status = "Đã gửi xong"
     } } }
+
+    // Cập nhật trạng thái hiển thị mỗi 2 giây
+    fun watch() {
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        thread { while (server?.isClosed == false) {
+            guard {
+                val nets = interfaces()
+                Share.tags = nets.flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
+                    .joinToString { "#" + it.hostAddress!!.substringAfterLast('.') }
+                Share.state = when {
+                    nets.isNotEmpty() && udp != null -> "Sẵn sàng nhận"
+                    nets.isEmpty() && !wifi.isWifiEnabled -> "Wi-Fi tắt"
+                    else -> "Chưa sẵn sàng"
+                }
+            }
+            Thread.sleep(2000)
+        } }
+    }
 }
+
+class Outgoing(val name: String, val size: Long, val type: String, val open: () -> InputStream)

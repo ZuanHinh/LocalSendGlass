@@ -1,0 +1,87 @@
+package com.kyant.backdrop.catalog
+
+import android.app.AlertDialog
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.provider.OpenableColumns
+import android.widget.EditText
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import java.io.File
+
+class Picker(private val a: ComponentActivity) {
+    var items = listOf<Outgoing>()
+        private set
+
+    private fun set(list: List<Outgoing>) { items = list; Share.picked = list.size }
+
+    private val files = a.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) set(uris.mapNotNull(::fromUri))
+    }
+    private val folder = a.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) set(walk(tree, DocumentsContract.getTreeDocumentId(tree), ""))
+    }
+
+    private fun fromUri(uri: Uri) = a.contentResolver.query(uri, null, null, null, null)?.use {
+        it.moveToFirst()
+        Outgoing(it.getString(it.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)),
+            it.getLong(it.getColumnIndexOrThrow(OpenableColumns.SIZE)),
+            a.contentResolver.getType(uri) ?: "application/octet-stream") { a.contentResolver.openInputStream(uri)!! }
+    }
+
+    private fun walk(tree: Uri, id: String, path: String): List<Outgoing> {
+        val dir = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+        val name = a.contentResolver.query(dir, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
+            ?.use { it.moveToFirst(); it.getString(0) } ?: "folder"
+        val out = mutableListOf<Outgoing>()
+        a.contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id),
+            arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_MIME_TYPE), null, null, null)?.use {
+            while (it.moveToNext()) {
+                val child = it.getString(0)
+                if (it.getString(1) == Document.MIME_TYPE_DIR) out += walk(tree, child, "$path$name/")
+                else fromUri(DocumentsContract.buildDocumentUriUsingTree(tree, child))
+                    ?.let { f -> out += Outgoing("$path$name/${f.name}", f.size, f.type, f.open) }
+            }
+        }
+        return out
+    }
+
+    private fun text(value: String) {
+        if (value.isEmpty()) return
+        val bytes = value.toByteArray()
+        set(listOf(Outgoing("tin-nhan.txt", bytes.size.toLong(), "text/plain") { bytes.inputStream() }))
+    }
+
+    fun pick(kind: Int) {
+        when (kind) {
+            0 -> files.launch(arrayOf("*/*"))
+            1 -> files.launch(arrayOf("image/*", "video/*"))
+            2 -> {
+                val clip = (a.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)
+                val value = clip?.coerceToText(a)?.toString().orEmpty()
+                if (value.isEmpty()) Share.status = "Bộ nhớ tạm trống" else text(value)
+            }
+            3 -> {
+                val input = EditText(a)
+                AlertDialog.Builder(a).setTitle("Văn bản").setView(input)
+                    .setPositiveButton("Xong") { _, _ -> text(input.text.toString()) }.setNegativeButton("Hủy", null).show()
+            }
+            4 -> folder.launch(null)
+            else -> {
+                val pm = a.packageManager
+                val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                    .map { it.loadLabel(pm).toString() to File(it.activityInfo.applicationInfo.sourceDir) }
+                    .sortedBy { it.first.lowercase() }
+                AlertDialog.Builder(a).setTitle("Ứng dụng")
+                    .setItems(apps.map { it.first }.toTypedArray()) { _, i ->
+                        val (label, apk) = apps[i]
+                        set(listOf(Outgoing("$label.apk", apk.length(), "application/vnd.android.package-archive") { apk.inputStream() }))
+                    }.show()
+            }
+        }
+    }
+}

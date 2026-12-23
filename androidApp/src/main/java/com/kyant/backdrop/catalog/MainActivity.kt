@@ -25,7 +25,7 @@ abstract class BaseActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             snapshotFlow {
                 tunes.map { it.name to it.get() } + (0..3).map { "weight$it" to Share.weights[it] } +
-                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
+                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("headerOffset" to Share.headerOffset) + ("titleSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
             }.collect { values ->
                 val e = prefs.edit()
                 values.forEach { (k, v) ->
@@ -58,6 +58,10 @@ abstract class BaseActivity : ComponentActivity() {
         }
         if (Share.history.isEmpty()) Share.history.addAll(prefs.getString("history", "")!!.split("\n").filter { it.isNotEmpty() })
         Share.closeSize = prefs.getFloat("closeSize", Share.closeSize)
+        Share.headerOffset = prefs.getFloat("headerOffset", Share.headerOffset)
+        Share.titleSize = prefs.getFloat("titleSize", Share.titleSize)
+        Share.statusSize = prefs.getFloat("statusSize", Share.statusSize)
+        Share.spinSeconds = prefs.getFloat("spinSeconds", Share.spinSeconds)
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
@@ -69,17 +73,13 @@ abstract class BaseActivity : ComponentActivity() {
 
 class MainActivity : BaseActivity() {
     private val net by lazy { LocalSend(applicationContext) }
-    private var uris = listOf<Uri>()
-    private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
-        uris = it
-        Share.picked = it.size
-    }
+    private val picker = Picker(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         load()
-        Share.pick = { picker.launch(arrayOf("*/*")) }
-        Share.send = { net.send(it, uris) }
+        Share.pickKind = picker::pick
+        Share.send = { net.send(it, picker.items) }
         Share.scan = { net.scan() }
         setContent { AutoSave(); MainContent() }
     }
@@ -88,6 +88,7 @@ class MainActivity : BaseActivity() {
         super.onStart()
         load()
         net.start()
+        net.watch()
     }
 
     override fun onStop() {

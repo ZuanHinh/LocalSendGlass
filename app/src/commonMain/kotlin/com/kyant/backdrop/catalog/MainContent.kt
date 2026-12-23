@@ -1,6 +1,7 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.key
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -81,11 +82,10 @@ fun MainContent() {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color(0xFFF8F8F8)))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
-            val tags = if (Share.tags.isEmpty()) "" else " (${Share.tags})"
-            Column(Modifier.padding(start = 60.dp, top = 20.dp, bottom = 20.dp).height(56.dp),
-                verticalArrangement = Arrangement.Center) {
-                BasicText(if (tab == 0) "LocalSend" else titles[tab], style = style(0, 28))
-                BasicText(if (tab == 0) "Dưới tên ${Share.alias}$tags" else "Bằng tên ${Share.alias}", style = style(1))
+            Column(Modifier.padding(start = if (tab == 1) 60.dp else 0.dp, top = 20.dp + Share.headerOffset.dp, bottom = 20.dp)
+                .heightIn(min = 56.dp), verticalArrangement = Arrangement.Center) {
+                BasicText(if (tab == 0) "LocalSend" else titles[tab], style = style(0, Share.titleSize.toInt()))
+                if (tab == 1) BasicText("Bằng tên ${Share.alias}", style = style(1))
             }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -100,8 +100,19 @@ fun MainContent() {
                         }
                     }
                     1 -> {
-                        item { button("Chọn tệp (${Share.picked})") { Share.pick() } }
-                        item { button("Tìm thiết bị") { Share.scan() } }
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                listOf("File", "Media", "Dán", "Văn bản", "Thư mục", "Ứng dụng").chunked(3).forEachIndexed { r, row ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        row.forEachIndexed { i, label ->
+                                            LiquidButton({ Share.pickKind(r * 3 + i) }, background) { BasicText(label, style = style(2)) }
+                                        }
+                                    }
+                                }
+                                BasicText("Đã chọn: ${Share.picked} mục", style = style(1))
+                            }
+                        }
+                        item { button("Làm mới") { Share.scan() } }
                         item { NearbyDevices() }
                     }
                 }
@@ -109,14 +120,19 @@ fun MainContent() {
             }
         }
         val logo = Share.logo
-        if (logo != null) {
-            val spin = rememberInfiniteTransition(label = "logo")
-            val angle = spin.animateFloat(0f, 360f,
-                infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "angle")
-            Image(logo, "LocalSend", Modifier.align(Alignment.TopStart).statusBarsPadding()
-                .padding(start = 20.dp, top = 24.dp).size(48.dp)
-                .graphicsLayer { rotationZ = angle.value },
-                colorFilter = ColorFilter.tint(Color(0xFF0088FF)))
+        if (logo != null && !(tab == 0 && Share.ask != null)) key(Share.spinSeconds.toInt()) {
+            val angle = rememberInfiniteTransition(label = "logo").animateFloat(0f, 360f,
+                infiniteRepeatable(tween(Share.spinSeconds.toInt() * 1000, easing = LinearEasing)), label = "angle")
+            val spin = Modifier.graphicsLayer { rotationZ = angle.value }
+            val tint = ColorFilter.tint(Color(0xFF0088FF))
+            if (tab == 0) Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Image(logo, "LocalSend", Modifier.size(180.dp).then(spin), colorFilter = tint)
+                BasicText(Share.state, style = style(0, Share.statusSize.toInt()))
+                val tags = if (Share.tags.isEmpty()) "" else " (${Share.tags})"
+                BasicText("Dưới tên ${Share.alias}$tags", style = style(1))
+            } else Image(logo, "LocalSend", Modifier.align(Alignment.TopStart).statusBarsPadding()
+                .padding(start = 20.dp, top = 24.dp + Share.headerOffset.dp).size(48.dp).then(spin), colorFilter = tint)
         }
         LiquidBottomTabs(
             selectedTabIndex = { tab }, onTabSelected = { tab = it },
@@ -224,6 +240,22 @@ private fun SettingsSheet(onClose: () -> Unit) {
             Card("Thanh dock") { backdrop ->
                 SliderRow("Chiều rộng", "${Share.dockWidth.toInt()}") {
                     LiquidSlider({ Share.dockWidth }, { Share.dockWidth = it }, 140f..340f, 1f, backdrop)
+                }
+            }
+        }
+        item {
+            Card("Màn hình chính") { backdrop ->
+                SliderRow("Dịch tiêu đề xuống", "${Share.headerOffset.toInt()}") {
+                    LiquidSlider({ Share.headerOffset }, { Share.headerOffset = it }, 0f..100f, 1f, backdrop)
+                }
+                SliderRow("Cỡ chữ tiêu đề", "${Share.titleSize.toInt()}") {
+                    LiquidSlider({ Share.titleSize }, { Share.titleSize = it }, 20f..40f, 1f, backdrop)
+                }
+                SliderRow("Cỡ chữ trạng thái", "${Share.statusSize.toInt()}") {
+                    LiquidSlider({ Share.statusSize }, { Share.statusSize = it }, 18f..48f, 1f, backdrop)
+                }
+                SliderRow("Số giây mỗi vòng quay", "${Share.spinSeconds.toInt()}") {
+                    LiquidSlider({ Share.spinSeconds }, { Share.spinSeconds = it }, 1f..30f, 1f, backdrop)
                 }
             }
         }
