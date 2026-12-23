@@ -79,14 +79,14 @@ fun MainContent() {
     var back by remember { mutableFloatStateOf(0f) }
     PredictiveBack(settings || history, { back = it }) { settings = false; history = false }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
+        Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color(0xFFF8F8F8)))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
-            BasicText(if (tab == 0) "LocalSend" else titles[tab],
-                Modifier.padding(top = 20.dp, start = if (tab == 0) 60.dp else 0.dp)
-                    .height(48.dp).wrapContentHeight(Alignment.CenterVertically), style = style(0, 28))
             val tags = if (Share.tags.isEmpty()) "" else " (${Share.tags})"
-            BasicText(if (tab == 0) "Dưới tên ${Share.alias}$tags" else "Bằng tên ${Share.alias}",
-                Modifier.padding(top = 8.dp, bottom = 20.dp), style = style(1))
+            Column(Modifier.padding(start = 60.dp, top = 20.dp, bottom = 20.dp).height(56.dp),
+                verticalArrangement = Arrangement.Center) {
+                BasicText(if (tab == 0) "LocalSend" else titles[tab], style = style(0, 28))
+                BasicText(if (tab == 0) "Dưới tên ${Share.alias}$tags" else "Bằng tên ${Share.alias}", style = style(1))
+            }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 @Composable fun button(label: String, onClick: () -> Unit) =
@@ -102,21 +102,19 @@ fun MainContent() {
                     1 -> {
                         item { button("Chọn tệp (${Share.picked})") { Share.pick() } }
                         item { button("Tìm thiết bị") { Share.scan() } }
-                        items(Share.peers.values.toList(), key = { it.fingerprint }) { p ->
-                            button("Gửi đến ${p.alias} (${p.ip})") { Share.send(p) }
-                        }
+                        item { NearbyDevices() }
                     }
                 }
                 item { BasicText(Share.status, style = style(1)) }
             }
         }
         val logo = Share.logo
-        if (tab == 0 && logo != null) {
+        if (logo != null) {
             val spin = rememberInfiniteTransition(label = "logo")
             val angle = spin.animateFloat(0f, 360f,
                 infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "angle")
             Image(logo, "LocalSend", Modifier.align(Alignment.TopStart).statusBarsPadding()
-                .padding(start = 20.dp, top = 20.dp).size(48.dp)
+                .padding(start = 20.dp, top = 24.dp).size(48.dp)
                 .graphicsLayer { rotationZ = angle.value },
                 colorFilter = ColorFilter.tint(Color(0xFF0088FF)))
         }
@@ -282,6 +280,27 @@ private fun HistorySheet(onClose: () -> Unit) {
                 Share.history.forEach { BasicText(it, style = style(1)) }
                 if (Share.history.isNotEmpty()) LiquidButton({ Share.history.clear() }, backdrop) {
                     BasicText("Xóa lịch sử", style = style(2))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NearbyDevices() {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(36.dp))
+        .background(if (isSystemInDarkTheme()) Color(0xFF1C1C1E) else Color.White)
+        .padding(24.dp).heightIn(min = 320.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        BasicText("Thiết bị lân cận", style = style(1, 18))
+        Share.peers.values.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                row.forEach { p ->
+                    Column(Modifier.width(80.dp).clickable(interactionSource = null, indication = null) { Share.send(p) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF37446D)))
+                        BasicText(p.alias, style = style(1).copy(color = Color(0xFF808080)), maxLines = 1)
+                    }
                 }
             }
         }

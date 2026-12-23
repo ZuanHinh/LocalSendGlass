@@ -95,8 +95,6 @@ class LocalSend(private val context: Context) {
             u.networkInterface = n
             u.send(DatagramPacket(b, b.size, group, PORT))
         }
-        Share.status = "IP máy này: " + nets.flatMap { it.inetAddresses.toList() }
-            .filterIsInstance<Inet4Address>().joinToString { it.hostAddress ?: "" }
     } } }
 
     // Wi-Fi và điểm phát sóng, bỏ qua mạng di động và VPN
