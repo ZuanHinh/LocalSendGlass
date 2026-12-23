@@ -2,13 +2,15 @@ package com.kyant.backdrop.catalog
 
 import kotlin.math.abs
 
-class Tune(val name: String, val label: String, val get: () -> Float, val set: (Float) -> Unit) {
+class Tune(val name: String, val label: String, val get: () -> Float, val set: (Float) -> Unit, limit: Float? = null) {
     val default = get()
-    val max = maxOf(abs(default) * 3f, 1f)
+    val max = limit ?: maxOf(abs(default) * 3f, 1f)
     val min = if (default < 0f) -max else 0f
 }
 
 val tunes = listOf(
+    Tune("shadowRim", "Độ đậm bóng đổ (%)", { com.kyant.backdrop.GlassShadow.alpha * 100f },
+        { com.kyant.backdrop.GlassShadow.alpha = (it / 100f).coerceIn(0f, 1f) }, 100f),
     Tune("rimLight", "Độ sáng viền sáng (giao diện sáng)", { RimLight.light }, { RimLight.light = it }),
     Tune("rimDark", "Độ sáng viền sáng (giao diện tối)", { RimLight.dark }, { RimLight.dark = it }),
     Tune("containerAlpha", "Độ đục thanh dock", { DockSettings.containerAlpha }, { DockSettings.containerAlpha = it }),
