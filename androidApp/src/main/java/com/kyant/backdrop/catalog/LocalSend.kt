@@ -88,6 +88,8 @@ class LocalSend(private val context: Context) {
         val b = info().put("announce", true).put("announcement", true).toString().toByteArray()
         val u = udp ?: return@guard
         val nets = interfaces()
+        Share.tags = nets.flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
+            .joinToString { "#" + it.hostAddress!!.substringAfterLast('.') }
         if (nets.isEmpty()) Share.status = "Chưa kết nối Wi-Fi"
         for (n in nets) guard {
             u.networkInterface = n

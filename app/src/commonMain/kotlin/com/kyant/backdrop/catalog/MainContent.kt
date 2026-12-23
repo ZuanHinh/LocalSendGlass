@@ -81,14 +81,17 @@ fun MainContent() {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color.White))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
-            BasicText(titles[tab], Modifier.padding(vertical = 16.dp), style = style(0, 34))
+            BasicText(if (tab == 0) "LocalSend" else titles[tab],
+                Modifier.padding(top = 72.dp, bottom = 4.dp), style = style(0, 34))
+            val tags = if (Share.tags.isEmpty()) "" else " (${Share.tags})"
+            BasicText(if (tab == 0) "Dưới tên ${Share.alias}$tags" else "Bằng tên ${Share.alias}",
+                Modifier.padding(bottom = 20.dp), style = style(1))
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 @Composable fun button(label: String, onClick: () -> Unit) =
                     LiquidButton(onClick, background) { BasicText(label, style = style(2)) }
                 when (tab) {
                     0 -> {
-                        item { BasicText("Tên máy: ${Share.alias}\nGiữ app đang mở để nhận tệp.", style = style(1)) }
                         Share.ask?.let { q ->
                             item { BasicText(q, style = style(1)) }
                             item { button("Đồng ý") { Share.answer(true) } }
@@ -111,8 +114,10 @@ fun MainContent() {
             val spin = rememberInfiniteTransition(label = "logo")
             val angle = spin.animateFloat(0f, 360f,
                 infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "angle")
-            Image(logo, "LocalSend", Modifier.align(Alignment.Center).size(180.dp)
-                .graphicsLayer { rotationZ = angle.value })
+            Image(logo, "LocalSend", Modifier.align(Alignment.TopStart).statusBarsPadding()
+                .padding(start = 20.dp, top = 12.dp).size(48.dp)
+                .graphicsLayer { rotationZ = angle.value },
+                colorFilter = ColorFilter.tint(Color(0xFF0088FF)))
         }
         LiquidBottomTabs(
             selectedTabIndex = { tab }, onTabSelected = { tab = it },
@@ -130,10 +135,10 @@ fun MainContent() {
         LiquidButton({}, background,
             Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).height(48.dp),
             horizontalPadding = 4.dp) {
-            Box(Modifier.size(40.dp).clickable { back = 0f; history = true }, Alignment.Center) {
+            Box(Modifier.size(40.dp).clickable(interactionSource = null, indication = null) { back = 0f; history = true }, Alignment.Center) {
                 Image(icons[4], "Lịch sử", Modifier.size(22.dp), colorFilter = ColorFilter.tint(fg))
             }
-            Box(Modifier.size(40.dp).clickable { back = 0f; settings = true }, Alignment.Center) {
+            Box(Modifier.size(40.dp).clickable(interactionSource = null, indication = null) { back = 0f; settings = true }, Alignment.Center) {
                 Image(icons[2], "Cài đặt", Modifier.size(22.dp), colorFilter = ColorFilter.tint(fg))
             }
         }
