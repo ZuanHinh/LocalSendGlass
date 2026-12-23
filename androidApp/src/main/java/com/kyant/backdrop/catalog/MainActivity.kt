@@ -29,7 +29,7 @@ abstract class BaseActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             snapshotFlow {
                 tunes.map { it.name to it.get() } + (0..3).map { "weight$it" to Share.weights[it] } +
-                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("nfcCode" to Share.nfcCode) + ("headerOffset" to Share.headerOffset) + ("titleSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
+                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("sendOffset" to Share.sendOffset) + ("sendSize" to Share.sendSize) + ("nfcCode" to Share.nfcCode) + ("recvOffset" to Share.headerOffset) + ("recvSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
             }.collect { values ->
                 val e = prefs.edit()
                 values.forEach { (k, v) ->
@@ -62,11 +62,13 @@ abstract class BaseActivity : ComponentActivity() {
         }
         if (Share.history.isEmpty()) Share.history.addAll(prefs.getString("history", "")!!.split("\n").filter { it.isNotEmpty() })
         Share.closeSize = prefs.getFloat("closeSize", Share.closeSize)
-        Share.headerOffset = prefs.getFloat("headerOffset", Share.headerOffset)
-        Share.titleSize = prefs.getFloat("titleSize", Share.titleSize)
+        Share.headerOffset = prefs.getFloat("recvOffset", Share.headerOffset)
+        Share.titleSize = prefs.getFloat("recvSize", Share.titleSize)
         Share.statusSize = prefs.getFloat("statusSize", Share.statusSize)
         Share.spinSeconds = prefs.getFloat("spinSeconds", Share.spinSeconds)
         Share.nfcCode = prefs.getBoolean("nfcCode", false)
+        Share.sendOffset = prefs.getFloat("sendOffset", 0f)
+        Share.sendSize = prefs.getFloat("sendSize", 30f)
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")

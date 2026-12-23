@@ -1,6 +1,14 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.runtime.key
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -73,6 +81,7 @@ fun MainContent() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val background = rememberLayerBackdrop()
     val content = rememberLayerBackdrop()
+    val p by animateFloatAsState(if (tab == 1) 1f else 0f, tween(450, easing = FastOutSlowInEasing), label = "tab")
     val dark = isSystemInDarkTheme()
     var settings by rememberSaveable { mutableStateOf(false) }
     var history by rememberSaveable { mutableStateOf(false) }
@@ -82,10 +91,15 @@ fun MainContent() {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color(0xFFF8F8F8)))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
-            Column(Modifier.padding(start = if (tab == 1) 60.dp else 0.dp, top = 20.dp + Share.headerOffset.dp, bottom = 20.dp)
+            val lift = Share.headerOffset + (Share.sendOffset - Share.headerOffset) * p
+            val size = Share.titleSize + (Share.sendSize - Share.titleSize) * p
+            Column(Modifier.padding(start = 60.dp * p, top = 20.dp + lift.coerceAtLeast(0f).dp, bottom = 20.dp)
                 .heightIn(min = 56.dp), verticalArrangement = Arrangement.Center) {
-                BasicText(if (tab == 0) "LocalSend" else titles[tab], style = style(0, Share.titleSize.toInt()))
-                if (tab == 1) BasicText("Bằng tên ${Share.alias}", style = style(1))
+                BasicText(if (p < 0.5f) "LocalSend" else titles[1],
+                    Modifier.blur((12f * (1f - kotlin.math.abs(2f * p - 1f))).coerceAtLeast(0f).dp, BlurredEdgeTreatment.Unbounded)
+                        .graphicsLayer { alpha = (0.2f + 0.8f * kotlin.math.abs(2f * p - 1f)).coerceIn(0f, 1f) },
+                    style = style(0, 30).copy(fontSize = size.coerceAtLeast(1f).sp))
+                if (tab == 1) BasicText("Bằng tên ${Share.alias}", Modifier.graphicsLayer { alpha = p.coerceIn(0f, 1f) }, style = style(1))
             }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -124,16 +138,28 @@ fun MainContent() {
         if (logo != null && !(tab == 0 && Share.ask != null)) key(Share.spinSeconds.toInt()) {
             val angle = rememberInfiniteTransition(label = "logo").animateFloat(0f, 360f,
                 infiniteRepeatable(tween(Share.spinSeconds.toInt() * 1000, easing = LinearEasing)), label = "angle")
-            val spin = Modifier.graphicsLayer { rotationZ = angle.value }
-            val tint = ColorFilter.tint(Color(0xFF0088FF))
-            if (tab == 0) Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Image(logo, "LocalSend", Modifier.size(180.dp).then(spin), colorFilter = tint)
-                BasicText(Share.state, style = style(0, Share.statusSize.toInt()))
-                val tags = if (Share.tags.isEmpty()) "" else " (${Share.tags})"
-                BasicText("Dưới tên ${Share.alias}$tags", style = style(1))
-            } else Image(logo, "LocalSend", Modifier.align(Alignment.TopStart).statusBarsPadding()
-                .padding(start = 20.dp, top = 24.dp + Share.headerOffset.dp).size(48.dp).then(spin), colorFilter = tint)
+            val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val startX = (maxWidth - 180.dp) / 2
+                val startY = maxHeight / 2 - 132.dp
+                val endY = top + 24.dp + Share.sendOffset.dp
+                Image(logo, "LocalSend", Modifier.graphicsLayer {
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    translationX = (startX + (20.dp - startX) * p).toPx()
+                    translationY = (startY + (endY - startY) * p).toPx()
+                    scaleX = 1f - p * (1f - 48f / 180f)
+                    scaleY = scaleX
+                }.size(180.dp).graphicsLayer { rotationZ = angle.value },
+                    colorFilter = ColorFilter.tint(Color(0xFF0088FF)))
+                if (p < 0.99f) Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).graphicsLayer {
+                    translationY = (startY + 192.dp).toPx() - p * (startY - endY).toPx()
+                    alpha = (1f - p * 1.6f).coerceIn(0f, 1f)
+                }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BasicText(Share.state, style = style(0, Share.statusSize.toInt()))
+                    val tags = if (Share.tags.isEmpty()) "" else " (${Share.tags})"
+                    BasicText("Dưới tên ${Share.alias}$tags", style = style(1))
+                }
+            }
         }
         LiquidBottomTabs(
             selectedTabIndex = { tab }, onTabSelected = { tab = it },
@@ -246,11 +272,17 @@ private fun SettingsSheet(onClose: () -> Unit) {
         }
         item {
             Card("Màn hình chính") { backdrop ->
-                SliderRow("Dịch tiêu đề xuống", "${Share.headerOffset.toInt()}") {
+                SliderRow("Tab Nhận: dịch tiêu đề xuống", "${Share.headerOffset.toInt()}") {
                     LiquidSlider({ Share.headerOffset }, { Share.headerOffset = it }, 0f..100f, 1f, backdrop)
                 }
-                SliderRow("Cỡ chữ tiêu đề", "${Share.titleSize.toInt()}") {
-                    LiquidSlider({ Share.titleSize }, { Share.titleSize = it }, 20f..40f, 1f, backdrop)
+                SliderRow("Tab Nhận: cỡ chữ tiêu đề", "${Share.titleSize.toInt()}") {
+                    LiquidSlider({ Share.titleSize }, { Share.titleSize = it }, 20f..48f, 1f, backdrop)
+                }
+                SliderRow("Tab Gửi: dịch tiêu đề xuống", "${Share.sendOffset.toInt()}") {
+                    LiquidSlider({ Share.sendOffset }, { Share.sendOffset = it }, 0f..100f, 1f, backdrop)
+                }
+                SliderRow("Tab Gửi: cỡ chữ tiêu đề", "${Share.sendSize.toInt()}") {
+                    LiquidSlider({ Share.sendSize }, { Share.sendSize = it }, 20f..48f, 1f, backdrop)
                 }
                 SliderRow("Cỡ chữ trạng thái", "${Share.statusSize.toInt()}") {
                     LiquidSlider({ Share.statusSize }, { Share.statusSize = it }, 18f..48f, 1f, backdrop)

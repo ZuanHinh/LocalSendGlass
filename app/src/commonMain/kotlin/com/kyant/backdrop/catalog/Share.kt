@@ -21,8 +21,10 @@ object Share {
     }
     var tags by mutableStateOf("")
     var closeSize by mutableStateOf(16f)
-    var headerOffset by mutableStateOf(16f)
-    var titleSize by mutableStateOf(28f)
+    var headerOffset by mutableStateOf(50f)
+    var sendOffset by mutableStateOf(0f)
+    var sendSize by mutableStateOf(30f)
+    var titleSize by mutableStateOf(40f)
     var statusSize by mutableStateOf(32f)
     var spinSeconds by mutableStateOf(8f)
     var state by mutableStateOf("Chưa sẵn sàng")
