@@ -110,6 +110,7 @@ fun MainContent() {
                                     }
                                 }
                                 BasicText("Đã chọn: ${Share.picked} mục", style = style(1))
+                                LiquidButton({ Share.nfc() }, background) { BasicText("Chạm NFC", style = style(2)) }
                             }
                         }
                         item { button("Làm mới") { Share.scan() } }
@@ -256,6 +257,13 @@ private fun SettingsSheet(onClose: () -> Unit) {
                 }
                 SliderRow("Số giây mỗi vòng quay", "${Share.spinSeconds.toInt()}") {
                     LiquidSlider({ Share.spinSeconds }, { Share.spinSeconds = it }, 1f..30f, 1f, backdrop)
+                }
+            }
+        }
+        item {
+            Card("NFC") { backdrop ->
+                LiquidButton({ Share.nfcCode = !Share.nfcCode }, backdrop) {
+                    BasicText(if (Share.nfcCode) "Mã một lần: Bật" else "Mã một lần: Tắt", style = style(2))
                 }
             }
         }

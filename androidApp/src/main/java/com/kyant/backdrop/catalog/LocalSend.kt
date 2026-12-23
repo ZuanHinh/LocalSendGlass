@@ -157,6 +157,14 @@ class LocalSend(private val context: Context) {
         when (q.path?.removePrefix(API)) {
             "register" -> { add(JSONObject(json()), ip); reply(200, info().toString()) }
             "info" -> reply(200, info().toString())
+            "pull" -> {
+                val j = JSONObject(json())
+                if (!NfcShare.active || (Share.nfcCode && q.getQueryParameter("code") != NfcShare.code)) return reply(403)
+                val peer = add(j, ip) ?: return reply(400)
+                NfcShare.until = 0
+                reply(200)
+                send(peer, NfcShare.items)
+            }
             "prepare-upload" -> {
                 val j = JSONObject(json())
                 val list = j.getJSONObject("files")
@@ -265,6 +273,26 @@ class LocalSend(private val context: Context) {
             Share.log("Đã gửi đến ${p.alias}: ${f.name}")
         }
         Share.status = "Đã gửi xong"
+    } } }
+
+    fun share(items: List<Outgoing>) {
+        val ip = interfaces().flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>().firstOrNull()?.hostAddress
+        if (ip == null) { Share.status = "Chưa kết nối Wi-Fi"; return }
+        NfcShare.items = items
+        NfcShare.code = if (Share.nfcCode) UUID.randomUUID().toString() else ""
+        NfcShare.link = "lsglass://share?ip=$ip&port=$PORT&fp=$me&code=${NfcShare.code}"
+        NfcShare.until = android.os.SystemClock.elapsedRealtime() + 60000
+        Share.status = "Chạm máy nhận vào lưng máy này (trong 60 giây)"
+    }
+
+    // Máy nhận: báo cho máy gửi biết để nó gửi tệp sang
+    fun pull(link: Uri) { thread { guard {
+        val ip = link.getQueryParameter("ip") ?: return@guard
+        val port = link.getQueryParameter("port")?.toIntOrNull() ?: return@guard
+        val p = Peer("Máy gửi", ip, port, true, link.getQueryParameter("fp") ?: return@guard)
+        Share.status = "Đang kết nối qua NFC"
+        val (status, _) = post(p, "pull?code=${link.getQueryParameter("code")}", info())
+        if (status != 200) Share.status = "Máy gửi từ chối (mã $status)"
     } } }
 
     // Cập nhật trạng thái hiển thị mỗi 2 giây

@@ -1,6 +1,10 @@
 package com.kyant.backdrop.catalog
 
 import android.graphics.Typeface
+import android.content.ComponentName
+import android.content.Intent
+import android.nfc.NfcAdapter
+import android.nfc.cardemulation.CardEmulation
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,7 +29,7 @@ abstract class BaseActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             snapshotFlow {
                 tunes.map { it.name to it.get() } + (0..3).map { "weight$it" to Share.weights[it] } +
-                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("headerOffset" to Share.headerOffset) + ("titleSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
+                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("nfcCode" to Share.nfcCode) + ("headerOffset" to Share.headerOffset) + ("titleSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
             }.collect { values ->
                 val e = prefs.edit()
                 values.forEach { (k, v) ->
@@ -62,6 +66,7 @@ abstract class BaseActivity : ComponentActivity() {
         Share.titleSize = prefs.getFloat("titleSize", Share.titleSize)
         Share.statusSize = prefs.getFloat("statusSize", Share.statusSize)
         Share.spinSeconds = prefs.getFloat("spinSeconds", Share.spinSeconds)
+        Share.nfcCode = prefs.getBoolean("nfcCode", false)
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
@@ -81,7 +86,31 @@ class MainActivity : BaseActivity() {
         Share.pickKind = picker::pick
         Share.send = { net.send(it, picker.items) }
         Share.scan = { net.scan() }
+        Share.nfc = {
+            when {
+                card?.isEnabled != true -> Share.status = "Hãy bật NFC"
+                picker.items.isEmpty() -> Share.status = "Chưa chọn gì để gửi"
+                else -> net.share(picker.items)
+            }
+        }
         setContent { AutoSave(); MainContent() }
+    }
+
+    private val card by lazy { NfcAdapter.getDefaultAdapter(this) }
+    private val service by lazy { ComponentName(this, NfcService::class.java) }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        card?.let { CardEmulation.getInstance(it).setPreferredService(this, service) }
+        intent?.data?.takeIf { it.scheme == "lsglass" }?.let {
+            intent.data = null
+            net.pull(it)
+        }
     }
 
     override fun onStart() {
@@ -98,6 +127,7 @@ class MainActivity : BaseActivity() {
 
     override fun onPause() {
         super.onPause()
+        card?.let { CardEmulation.getInstance(it).unsetPreferredService(this) }
         val e = prefs.edit().putString("alias", Share.alias).putBoolean("quickSave", Share.quickSave).putFloat("dockWidth", Share.dockWidth)
         for (i in 0..3) e.putFloat("weight$i", Share.weights[i])
         e.apply()
