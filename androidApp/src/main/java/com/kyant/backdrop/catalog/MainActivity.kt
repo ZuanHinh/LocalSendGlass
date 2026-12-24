@@ -31,7 +31,7 @@ abstract class BaseActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             snapshotFlow {
                 tunes.map { it.name to it.get() } + (0..3).map { "weight$it" to Share.weights[it] } +
-                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("sendOffset" to Share.sendOffset) + ("sendSize" to Share.sendSize) + ("nfcRequireCode" to Share.nfcCode) + ("recvOffset" to Share.headerOffset) + ("recvSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
+                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("vibOn" to Share.vibOn) + ("vibStrength" to Share.vibStrength) + ("vibLength" to Share.vibLength) + ("vibStyle" to Share.vibStyle) + ("sendOffset" to Share.sendOffset) + ("sendSize" to Share.sendSize) + ("nfcRequireCode" to Share.nfcCode) + ("recvOffset" to Share.headerOffset) + ("recvSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
             }.collect { values ->
                 val e = prefs.edit()
                 values.forEach { (k, v) ->
@@ -60,6 +60,29 @@ abstract class BaseActivity : ComponentActivity() {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
         }
+    }
+
+    private fun vibrate() {
+        if (!Share.vibOn) return
+        @Suppress("DEPRECATION")
+        val v = getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator
+        val length = Share.vibLength.toLong()
+        if (Build.VERSION.SDK_INT < 26) return v.vibrate(length)
+        val style = Share.vibStyle.toInt()
+        // May khong chinh duoc bien do: muc nhe duoc gia lap bang bat tat nhanh
+        val soft = !v.hasAmplitudeControl() && Share.vibStrength < 128f
+        val step = if (soft) 15L else if (style == 2) 120L else length / 22
+        val count = (length / step).toInt().coerceAtLeast(1)
+        val levels = IntArray(count) { i ->
+            val level = when {
+                soft -> if (i % 2 == 0) 255f else 0f
+                style == 2 -> if (i % 2 == 0) Share.vibStrength else 0f
+                style == 1 -> Share.vibStrength
+                else -> Share.vibStrength * (0.15f + 0.85f * kotlin.math.sin(Math.PI * (i + 0.5) / count).toFloat())
+            }
+            level.toInt().coerceIn(0, 255)
+        }
+        v.vibrate(android.os.VibrationEffect.createWaveform(LongArray(count) { step }, levels, -1))
     }
 
     protected fun load() {
@@ -94,6 +117,11 @@ abstract class BaseActivity : ComponentActivity() {
         Share.nfcCode = prefs.getBoolean("nfcRequireCode", false)
         Share.sendOffset = prefs.getFloat("sendOffset", 0f)
         Share.sendSize = prefs.getFloat("sendSize", 30f)
+        Share.vibrate = { vibrate() }
+        Share.vibOn = prefs.getBoolean("vibOn", true)
+        Share.vibStrength = prefs.getFloat("vibStrength", 160f)
+        Share.vibLength = prefs.getFloat("vibLength", 1800f)
+        Share.vibStyle = prefs.getFloat("vibStyle", 0f)
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
@@ -121,14 +149,7 @@ class MainActivity : BaseActivity() {
                 else -> net.share(picker.items)
             }
         }
-        Share.vibrate = {
-            @Suppress("DEPRECATION")
-            val v = getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator
-            if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(
-                LongArray(11) { 164L }, intArrayOf(40, 80, 130, 190, 255, 255, 210, 160, 110, 70, 30), -1))
-            else v.vibrate(1800L)
-        }
-        setContent { AutoSave(); TapEffect { MainContent() } }
+                setContent { AutoSave(); TapEffect { MainContent() } }
     }
 
     private val card by lazy { NfcAdapter.getDefaultAdapter(this) }

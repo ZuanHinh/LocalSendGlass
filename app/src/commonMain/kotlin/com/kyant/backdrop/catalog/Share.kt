@@ -46,6 +46,11 @@ object Share {
     var isVideo by mutableStateOf(false)
     var lastUri = ""
     var demo: () -> Unit = {}
+    var vibOn by mutableStateOf(true)
+    var vibStrength by mutableStateOf(160f)
+    var vibLength by mutableStateOf(1800f)
+    var vibStyle by mutableStateOf(0f)
+    val vibStyles = listOf("Mạnh dần rồi nhẹ", "Đều liên tục", "Nhịp đập")
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

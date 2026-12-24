@@ -329,6 +329,23 @@ private fun SettingsSheet(onClose: () -> Unit) {
             }
         }
         item {
+            Card("Rung khi chạm") { backdrop ->
+                LiquidButton({ Share.vibOn = !Share.vibOn }, backdrop) {
+                    BasicText(if (Share.vibOn) "Rung: Bật" else "Rung: Tắt", style = style(2))
+                }
+                SliderRow("Độ mạnh (1–255)", "${Share.vibStrength.toInt()}") {
+                    LiquidSlider({ Share.vibStrength }, { Share.vibStrength = it }, 1f..255f, 1f, backdrop)
+                }
+                SliderRow("Thời lượng (ms)", "${Share.vibLength.toInt()}") {
+                    LiquidSlider({ Share.vibLength }, { Share.vibLength = it }, 200f..4000f, 50f, backdrop)
+                }
+                LiquidButton({ Share.vibStyle = (Share.vibStyle + 1f) % 3f }, backdrop) {
+                    BasicText("Kiểu: ${Share.vibStyles[Share.vibStyle.toInt()]}", style = style(2))
+                }
+                LiquidButton({ Share.vibrate() }, backdrop) { BasicText("Thử rung", style = style(2)) }
+            }
+        }
+        item {
             Card("Nút đóng") { backdrop ->
                 SliderRow("Cỡ icon đóng", "${Share.closeSize.toInt()}") {
                     LiquidSlider({ Share.closeSize }, { Share.closeSize = it }, 10f..32f, 1f, backdrop)
