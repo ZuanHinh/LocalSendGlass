@@ -39,6 +39,11 @@ object Share {
     }
     var vibrate: () -> Unit = {}
     var clear: () -> Unit = {}
+    var preview by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    var received by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    var progress by mutableStateOf(0f)
+    var done by mutableStateOf(false)
+    var lastUri = ""
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

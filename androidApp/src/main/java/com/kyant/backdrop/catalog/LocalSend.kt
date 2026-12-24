@@ -3,6 +3,7 @@ package com.kyant.backdrop.catalog
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import androidx.compose.ui.graphics.asImageBitmap
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Environment
@@ -49,6 +50,9 @@ class LocalSend(private val context: Context) {
         .joinToString("") { "%02X".format(it) }
     private val group = InetAddress.getByName("224.0.0.167")
     private var server: ServerSocket? = null
+    private var total = 0L
+    private var got = 0L
+    private var left = 0
     private var udp: MulticastSocket? = null
     private val lock = (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("ls")
     private var session = ""
@@ -169,6 +173,12 @@ class LocalSend(private val context: Context) {
                 val j = JSONObject(json())
                 val list = j.getJSONObject("files")
                 val from = j.getJSONObject("info").optString("alias", ip)
+                total = 0; got = 0; left = list.length()
+                Share.progress = 0f; Share.done = false; Share.received = null; Share.preview = null
+                for (id in list.keys()) list.getJSONObject(id).let { f ->
+                    total += f.optLong("size")
+                    if (Share.preview == null) f.optString("preview").takeIf { it.length in 1..20000 }?.let { Share.preview = fromBase64(it) }
+                }
                 if (!Share.quickSave) {
                     if (Share.ask != null) return reply(409)
                     val answers = LinkedBlockingQueue<Boolean>()
@@ -192,7 +202,21 @@ class LocalSend(private val context: Context) {
                 val f = files[q.getQueryParameter("fileId")]
                 if (f == null || f.first != q.getQueryParameter("token") || session != q.getQueryParameter("sessionId")) return reply(403)
                 Share.status = "Đang nhận ${f.second}"
-                save(f.second) { body(it) }
+                save(f.second) { out ->
+                    body(object : FilterOutputStream(out) {
+                        override fun write(b: ByteArray, off: Int, len: Int) {
+                            out.write(b, off, len)
+                            got += len
+                            Share.progress = got.toFloat() / maxOf(total, 1L)
+                        }
+                    })
+                }
+                if (--left == 0) {
+                    Share.progress = 1f
+                    Share.done = true
+                    if (Share.lastUri.isNotEmpty()) decode(800) { context.contentResolver.openInputStream(Uri.parse(Share.lastUri))!! }
+                        ?.let { Share.received = it.asImageBitmap() }
+                }
                 Share.status = "Đã nhận ${f.second}"
                 Share.log("Đã nhận: ${f.second}")
                 reply(200)
@@ -209,6 +233,7 @@ class LocalSend(private val context: Context) {
         }
         val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name) }
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)!!
+        Share.lastUri = uri.toString()
         try { context.contentResolver.openOutputStream(uri)!!.use(write) }
         catch (e: Exception) { context.contentResolver.delete(uri, null, null); throw e }
     }
@@ -256,7 +281,7 @@ class LocalSend(private val context: Context) {
         if (items.isEmpty()) { Share.status = "Chưa chọn gì để gửi"; return@guard }
         val meta = JSONObject()
         items.forEachIndexed { i, f ->
-            meta.put("$i", JSONObject().put("id", "$i").put("fileName", f.name).put("size", f.size).put("fileType", f.type))
+            meta.put("$i", JSONObject().put("id", "$i").put("fileName", f.name).put("size", f.size).put("fileType", f.type).apply { if (i == 0) thumbnail(f)?.let { put("preview", it) } })
         }
         Share.status = "Chờ ${p.alias} đồng ý"
         val (code, text) = post(p, "prepare-upload", JSONObject().put("info", info()).put("files", meta))
