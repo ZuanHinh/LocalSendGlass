@@ -1,6 +1,7 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -92,14 +93,37 @@ fun MainContent() {
         Box(Modifier.fillMaxSize().layerBackdrop(background).background(if (dark) Color.Black else Color(0xFFF8F8F8)))
         Column(Modifier.fillMaxSize().layerBackdrop(content).statusBarsPadding().padding(horizontal = 20.dp)) {
             val lift = Share.headerOffset + (Share.sendOffset - Share.headerOffset) * p
-            val size = Share.titleSize + (Share.sendSize - Share.titleSize) * p
-            Column(Modifier.padding(start = 60.dp * p, top = 20.dp + lift.coerceAtLeast(0f).dp, bottom = 20.dp)
-                .heightIn(min = 56.dp), verticalArrangement = Arrangement.Center) {
-                BasicText(if (p < 0.5f) "LocalSend" else titles[1],
-                    Modifier.blur((12f * (1f - kotlin.math.abs(2f * p - 1f))).coerceAtLeast(0f).dp, BlurredEdgeTreatment.Unbounded)
-                        .graphicsLayer { alpha = (0.2f + 0.8f * kotlin.math.abs(2f * p - 1f)).coerceIn(0f, 1f) },
-                    style = style(0, 30).copy(fontSize = size.coerceAtLeast(1f).sp))
-                if (tab == 1) BasicText("Bằng tên ${Share.alias}", Modifier.graphicsLayer { alpha = p.coerceIn(0f, 1f) }, style = style(1))
+            val zoom = 1f + (Share.sendSize / Share.titleSize - 1f) * p
+            val edge = kotlin.math.abs(2f * p - 1f)
+            Box(Modifier.fillMaxWidth().height((96f + lift).dp)) {
+                Box(Modifier.height(56.dp).graphicsLayer {
+                    translationX = 60.dp.toPx() * p
+                    translationY = (20f + lift - 10f * p).dp.toPx()
+                }, Alignment.CenterStart) {
+                    BasicText(if (p < 0.5f) "LocalSend" else titles[1],
+                        Modifier.graphicsLayer {
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                            scaleX = zoom
+                            scaleY = zoom
+                            alpha = 0.15f + 0.85f * edge
+                        }.blur((10f * (1f - edge)).coerceAtLeast(0f).dp, BlurredEdgeTreatment.Unbounded),
+                        style = style(0, Share.titleSize.toInt()).copy(textMotion = TextMotion.Animated),
+                        softWrap = false)
+                }
+                // Dong phu luon ton tai: mo, thu nho roi bien mat
+                Box(Modifier.height(56.dp).graphicsLayer {
+                    translationX = 60.dp.toPx() * p
+                    translationY = (20f + lift + 16f * p).dp.toPx()
+                }, Alignment.CenterStart) {
+                    BasicText("Bằng tên ${Share.alias}",
+                        Modifier.graphicsLayer {
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                            scaleX = 0.7f + 0.3f * p
+                            scaleY = scaleX
+                            alpha = p.coerceIn(0f, 1f)
+                        }.blur((8f * (1f - p)).coerceAtLeast(0f).dp, BlurredEdgeTreatment.Unbounded),
+                        style = style(1).copy(textMotion = TextMotion.Animated), softWrap = false)
+                }
             }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 140.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
