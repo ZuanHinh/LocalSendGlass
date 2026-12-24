@@ -46,8 +46,28 @@ abstract class BaseActivity : ComponentActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun clearBars() {
+        window.statusBarColor = 0
+        window.navigationBarColor = 0
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.navigationBarDividerColor = 0
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+    }
+
     protected fun load() {
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            androidx.activity.SystemBarStyle.auto(0, 0),
+            androidx.activity.SystemBarStyle.auto(0, 0)
+        )
+        clearBars()
         @Suppress("DEPRECATION")
         val d = windowManager.defaultDisplay
         d.supportedModes
