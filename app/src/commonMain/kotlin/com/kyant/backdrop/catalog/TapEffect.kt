@@ -31,7 +31,7 @@ fun TapEffect(content: @Composable () -> Unit) {
         if (Share.tapId == 0) return@LaunchedEffect
         wave.snapTo(0f)
         Share.vibrate()
-        wave.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+        wave.animateTo(1f, tween(1800, easing = FastOutSlowInEasing))
         wave.snapTo(0f)
         Share.tapId = 0
     }
