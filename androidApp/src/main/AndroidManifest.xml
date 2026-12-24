@@ -44,7 +44,7 @@
             <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/apdu" />
         </service>
         <activity android:name=".NfcOpenActivity" android:taskAffinity="" android:exported="true" android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            android:theme="@style/Popup">
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED" />
                 <category android:name="android.intent.category.DEFAULT" />

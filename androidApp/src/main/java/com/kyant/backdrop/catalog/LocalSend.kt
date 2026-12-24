@@ -174,16 +174,25 @@ class LocalSend(private val context: Context) {
                 val list = j.getJSONObject("files")
                 val from = j.getJSONObject("info").optString("alias", ip)
                 total = 0; got = 0; left = list.length()
-                Share.progress = 0f; Share.done = false; Share.received = null; Share.preview = null
+                Share.progress = 0f; Share.done = false; Share.isVideo = false; Share.received = null; Share.preview = null
                 for (id in list.keys()) list.getJSONObject(id).let { f ->
                     total += f.optLong("size")
+                    if (Share.preview == null && f.optString("fileType").startsWith("video")) Share.isVideo = true
                     if (Share.preview == null) f.optString("preview").takeIf { it.length in 1..20000 }?.let { Share.preview = fromBase64(it) }
                 }
                 if (!Share.quickSave) {
                     if (Share.ask != null) return reply(409)
                     val answers = LinkedBlockingQueue<Boolean>()
                     Share.answer = { answers.offer(it) }
-                    Share.ask = "$from muốn gửi ${list.length()} tệp"
+                    val types = list.keys().asSequence().map { list.getJSONObject(it).let { f ->
+                        val name = f.optString("fileName").lowercase()
+                        when {
+                            f.optString("fileType").startsWith("video") || Regex(".*\\.(mp4|mov|mkv|webm|3gp)$").matches(name) -> "video"
+                            f.optString("fileType").startsWith("image") -> "ảnh"
+                            else -> "tệp"
+                        }
+                    } }.toSet()
+                    Share.ask = "$from muốn gửi ${list.length()} ${types.singleOrNull() ?: "tệp"}"
                     val ok = answers.poll(60, TimeUnit.SECONDS)
                     Share.ask = null
                     if (ok != true) return reply(403)
@@ -214,7 +223,7 @@ class LocalSend(private val context: Context) {
                 if (--left == 0) {
                     Share.progress = 1f
                     Share.done = true
-                    if (Share.lastUri.isNotEmpty()) decode(800) { context.contentResolver.openInputStream(Uri.parse(Share.lastUri))!! }
+                    if (Share.lastUri.isNotEmpty()) picture(800) { context.contentResolver.openInputStream(Uri.parse(Share.lastUri))!! }
                         ?.let { Share.received = it.asImageBitmap() }
                 }
                 Share.status = "Đã nhận ${f.second}"

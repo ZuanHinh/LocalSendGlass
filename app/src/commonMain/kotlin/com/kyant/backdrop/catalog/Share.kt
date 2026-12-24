@@ -43,6 +43,7 @@ object Share {
     var received by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     var progress by mutableStateOf(0f)
     var done by mutableStateOf(false)
+    var isVideo by mutableStateOf(false)
     var lastUri = ""
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}

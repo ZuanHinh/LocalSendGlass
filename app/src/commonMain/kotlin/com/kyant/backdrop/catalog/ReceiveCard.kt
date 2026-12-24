@@ -51,6 +51,9 @@ fun ReceiveCard(onOpen: () -> Unit, onClose: () -> Unit) {
                     Image(image, "Xem trước", Modifier.fillMaxSize().blur(if (sharp) 0.dp else 18.dp),
                         contentScale = ContentScale.Crop)
                     if (!sharp) Particles(Modifier.fillMaxSize())
+                    if (Share.isVideo) BasicText("▶ Video", Modifier.align(Alignment.BottomStart).padding(10.dp)
+                        .clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(10.dp, 4.dp),
+                        style = style(1, 13).copy(color = Color.White))
                 }
                 Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.Gray.copy(alpha = 0.3f))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(Share.progress.coerceIn(0f, 1f)).background(Color(0xFF0088FF)))
