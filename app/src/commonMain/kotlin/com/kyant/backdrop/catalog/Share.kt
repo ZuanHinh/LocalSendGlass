@@ -29,7 +29,7 @@ object Share {
     var spinSeconds by mutableStateOf(8f)
     var state by mutableStateOf("Chưa sẵn sàng")
     var pickKind: (Int) -> Unit = {}
-    var nfcCode by mutableStateOf(false)
+    var nfcCode by mutableStateOf(true)
     var nfc: () -> Unit = {}
     var tapName by mutableStateOf("")
     var tapId by mutableStateOf(0)
@@ -38,6 +38,7 @@ object Share {
         tapId += 1
     }
     var vibrate: () -> Unit = {}
+    var clear: () -> Unit = {}
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

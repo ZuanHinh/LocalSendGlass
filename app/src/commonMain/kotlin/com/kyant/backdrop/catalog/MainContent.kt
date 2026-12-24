@@ -148,7 +148,7 @@ fun MainContent() {
                                     }
                                 }
                                 BasicText("Đã chọn: ${Share.picked} mục", style = style(1))
-                                LiquidButton({ Share.nfc() }, background) { BasicText("Chạm NFC", style = style(2)) }
+                                if (Share.picked > 0) LiquidButton({ Share.clear() }, background) { BasicText("Bỏ chọn", style = style(2)) }
                             }
                         }
                         item { button("Làm mới") { Share.scan() } }

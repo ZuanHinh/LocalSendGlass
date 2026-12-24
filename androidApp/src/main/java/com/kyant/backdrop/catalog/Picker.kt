@@ -17,7 +17,9 @@ class Picker(private val a: ComponentActivity) {
     var items = listOf<Outgoing>()
         private set
 
-    private fun set(list: List<Outgoing>) { items = list; Share.picked = list.size }
+    private fun set(list: List<Outgoing>) { items = list; Share.picked = list.size; Share.nfc() }
+
+    fun clear() = set(emptyList())
 
     private val files = a.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) set(uris.mapNotNull(::fromUri))

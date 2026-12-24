@@ -31,7 +31,7 @@ abstract class BaseActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             snapshotFlow {
                 tunes.map { it.name to it.get() } + (0..3).map { "weight$it" to Share.weights[it] } +
-                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("sendOffset" to Share.sendOffset) + ("sendSize" to Share.sendSize) + ("nfcCode" to Share.nfcCode) + ("recvOffset" to Share.headerOffset) + ("recvSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
+                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("sendOffset" to Share.sendOffset) + ("sendSize" to Share.sendSize) + ("nfcRequireCode" to Share.nfcCode) + ("recvOffset" to Share.headerOffset) + ("recvSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
             }.collect { values ->
                 val e = prefs.edit()
                 values.forEach { (k, v) ->
@@ -71,7 +71,7 @@ abstract class BaseActivity : ComponentActivity() {
         Share.titleSize = prefs.getFloat("recvSize", Share.titleSize)
         Share.statusSize = prefs.getFloat("statusSize", Share.statusSize)
         Share.spinSeconds = prefs.getFloat("spinSeconds", Share.spinSeconds)
-        Share.nfcCode = prefs.getBoolean("nfcCode", false)
+        Share.nfcCode = prefs.getBoolean("nfcRequireCode", false)
         Share.sendOffset = prefs.getFloat("sendOffset", 0f)
         Share.sendSize = prefs.getFloat("sendSize", 30f)
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
@@ -93,10 +93,11 @@ class MainActivity : BaseActivity() {
         Share.pickKind = picker::pick
         Share.send = { net.send(it, picker.items) }
         Share.scan = { net.scan() }
+        Share.clear = { picker.clear() }
         Share.nfc = {
             when {
                 card?.isEnabled != true -> Share.status = "Hãy bật NFC"
-                picker.items.isEmpty() -> Share.status = "Chưa chọn gì để gửi"
+                picker.items.isEmpty() -> { NfcShare.until = 0; Share.status = "" }
                 else -> net.share(picker.items)
             }
         }
@@ -141,6 +142,7 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         card?.let { CardEmulation.getInstance(it).setPreferredService(this, service) }
+        if (picker.items.isNotEmpty()) Share.nfc()
         roles.run()
         intent?.data?.takeIf { it.scheme == "lsglass" }?.let {
             intent.data = null
@@ -158,6 +160,7 @@ class MainActivity : BaseActivity() {
     override fun onStop() {
         super.onStop()
         net.stop()
+        NfcShare.until = 0
     }
 
     override fun onPause() {

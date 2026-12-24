@@ -161,7 +161,6 @@ class LocalSend(private val context: Context) {
                 val j = JSONObject(json())
                 if (!NfcShare.active || (Share.nfcCode && q.getQueryParameter("code") != NfcShare.code)) return reply(403)
                 val peer = add(j, ip) ?: return reply(400)
-                NfcShare.until = 0
                 Share.tap(peer.alias)
                 reply(200)
                 send(peer, NfcShare.items)
@@ -280,10 +279,10 @@ class LocalSend(private val context: Context) {
         val ip = interfaces().flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>().firstOrNull()?.hostAddress
         if (ip == null) { Share.status = "Chưa kết nối Wi-Fi"; return }
         NfcShare.items = items
-        NfcShare.code = if (Share.nfcCode) UUID.randomUUID().toString() else ""
+        NfcShare.code = UUID.randomUUID().toString()
         NfcShare.link = "lsglass://share?ip=$ip&port=$PORT&fp=$me&code=${NfcShare.code}&name=${Uri.encode(Share.alias)}"
-        NfcShare.until = android.os.SystemClock.elapsedRealtime() + 60000
-        Share.status = "Chạm máy nhận vào lưng máy này (trong 60 giây)"
+        NfcShare.until = Long.MAX_VALUE
+        Share.status = "Chạm máy nhận để gửi"
     }
 
     // Máy nhận: báo cho máy gửi biết để nó gửi tệp sang
