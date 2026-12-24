@@ -1,6 +1,8 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -11,12 +13,31 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.components.LiquidButton
+import com.kyant.backdrop.catalog.utils.InteractiveHighlight
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 import kotlin.random.Random
+
+object PopupGlass {
+    var behind by mutableFloatStateOf(60f)
+    var opacity by mutableFloatStateOf(80f)
+    var blur by mutableFloatStateOf(8f)
+    var lensHeight by mutableFloatStateOf(16f)
+    var lensAmount by mutableFloatStateOf(32f)
+    var corner by mutableFloatStateOf(40f)
+    var preview by mutableFloatStateOf(35f)
+}
 
 // Hat li ti bay ngau nhien kieu spoiler
 @Composable
@@ -38,12 +59,44 @@ private fun Particles(modifier: Modifier) {
 @Composable
 fun ReceiveCard(onOpen: () -> Unit, onClose: () -> Unit) {
     val layer = rememberLayerBackdrop()
-    val color = if (isSystemInDarkTheme()) Color(0xF22C2C2E) else Color(0xF2F6F6F8)
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f))) {
+    val scope = rememberCoroutineScope()
+    val slide = remember { Animatable(1f) }
+    LaunchedEffect(Unit) { slide.animateTo(0f, spring(0.85f, 320f)) }
+    fun close() {
+        scope.launch {
+            slide.animateTo(1f, tween(280, easing = FastOutLinearInEasing))
+            onClose()
+        }
+    }
+    // Chi anh sang chay theo tay, khung khong bi keo gian
+    val light = remember(scope) { InteractiveHighlight(animationScope = scope) }
+    val dark = isSystemInDarkTheme()
+    val base = if (dark) Color(0xFF2C2C2E) else Color(0xFFF6F6F8)
+    // Mau duoc ve hai lop (nen va kinh) nen chia do duc cho moi lop
+    val half = 1f - sqrt(1f - (PopupGlass.opacity / 100f).coerceIn(0f, 1f))
+    val corner = PopupGlass.corner.coerceIn(0f, 80f).dp
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - slide.value).coerceIn(0f, 1f) }
+            .background(Color.Black.copy(alpha = 0.3f))
+            .pointerInput(Unit) { detectTapGestures { if (Share.ask != null) Share.answer(false); close() } })
         Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(10.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(40.dp))) {
-            Box(Modifier.matchParentSize().layerBackdrop(layer).background(color))
-            Column(Modifier.fillMaxWidth().padding(22.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
+            .graphicsLayer { translationY = slide.value * (size.height + 80.dp.toPx()) }
+            .clip(RoundedCornerShape(corner))
+            .pointerInput(Unit) { detectTapGestures { } }) {
+            Box(Modifier.matchParentSize().layerBackdrop(layer).background(base.copy(alpha = half))) {
+                (Share.received ?: Share.preview)?.let {
+                    Image(it, null, Modifier.fillMaxSize().blur(28.dp), contentScale = ContentScale.Crop,
+                        alpha = (PopupGlass.preview / 100f).coerceIn(0f, 1f))
+                }
+            }
+            Column(Modifier.fillMaxWidth()
+                .drawBackdrop(backdrop = layer, shape = { RoundedCornerShape(corner) }, effects = {
+                    vibrancy()
+                    if (PopupGlass.blur > 0f) blur(PopupGlass.blur.dp.toPx())
+                    lens(PopupGlass.lensHeight.dp.toPx(), PopupGlass.lensAmount.dp.toPx())
+                }, onDrawSurface = { drawRect(base.copy(alpha = half)) })
+                .then(light.modifier).then(light.gestureModifier)
+                .padding(22.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
                 BasicText(Share.ask ?: Share.status.ifEmpty { "Đang kết nối" }, style = style(1, 17))
                 val image = Share.received ?: Share.preview
                 if (image != null) Box(Modifier.size(220.dp, 260.dp).clip(RoundedCornerShape(24.dp))) {
@@ -60,10 +113,10 @@ fun ReceiveCard(onOpen: () -> Unit, onClose: () -> Unit) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (Share.ask != null) {
-                        LiquidButton({ Share.answer(false); onClose() }, layer) { BasicText("Từ chối", style = style(2)) }
+                        LiquidButton({ Share.answer(false); close() }, layer) { BasicText("Từ chối", style = style(2)) }
                         LiquidButton({ Share.answer(true) }, layer) { BasicText("Đồng ý", style = style(2)) }
                     } else {
-                        LiquidButton(onClose, layer) { BasicText("Đóng", style = style(2)) }
+                        LiquidButton({ close() }, layer) { BasicText("Đóng", style = style(2)) }
                         if (Share.done && Share.lastUri.isNotEmpty())
                             LiquidButton(onOpen, layer) { BasicText("Mở", style = style(2)) }
                     }

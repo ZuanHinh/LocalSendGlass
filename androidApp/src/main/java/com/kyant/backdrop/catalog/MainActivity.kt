@@ -199,6 +199,7 @@ class GlassSettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         load()
+        Share.demo = { startActivity(android.content.Intent(this, NfcOpenActivity::class.java).putExtra("demo", true)) }
         setContent { AutoSave(); GlassSettings() }
     }
 

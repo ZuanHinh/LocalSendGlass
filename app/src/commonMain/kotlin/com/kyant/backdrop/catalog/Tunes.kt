@@ -9,6 +9,13 @@ class Tune(val name: String, val label: String, val get: () -> Float, val set: (
 }
 
 val tunes = listOf(
+    Tune("popupbehind", "Làm mờ màn hình phía sau", { PopupGlass.behind }, { PopupGlass.behind = it }, 150f),
+    Tune("popupopacity", "Độ đục khung (%)", { PopupGlass.opacity }, { PopupGlass.opacity = it }, 100f),
+    Tune("popupblur", "Độ mờ của kính", { PopupGlass.blur }, { PopupGlass.blur = it }, 64f),
+    Tune("popuplensHeight", "Độ cao khúc xạ", { PopupGlass.lensHeight }, { PopupGlass.lensHeight = it }, 64f),
+    Tune("popuplensAmount", "Độ mạnh khúc xạ", { PopupGlass.lensAmount }, { PopupGlass.lensAmount = it }, 64f),
+    Tune("popupcorner", "Bo góc", { PopupGlass.corner }, { PopupGlass.corner = it }, 80f),
+    Tune("popuppreview", "Ảnh nền trong khung (%)", { PopupGlass.preview }, { PopupGlass.preview = it }, 100f),
     Tune("shadowRim", "Độ đậm bóng đổ (%)", { com.kyant.backdrop.GlassShadow.alpha * 100f },
         { com.kyant.backdrop.GlassShadow.alpha = (it / 100f).coerceIn(0f, 1f) }, 100f),
     Tune("rimLight", "Độ sáng viền sáng (giao diện sáng)", { RimLight.light }, { RimLight.light = it }),

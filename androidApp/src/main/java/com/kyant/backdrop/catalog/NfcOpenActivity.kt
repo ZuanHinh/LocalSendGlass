@@ -8,6 +8,7 @@ import android.nfc.Tag
 import android.nfc.tech.Ndef
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.compose.ui.graphics.asImageBitmap
 
 // The nho nhan tep tren nen trong suot, khong mo giao dien chinh
 class NfcOpenActivity : BaseActivity() {
@@ -15,23 +16,40 @@ class NfcOpenActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val link = find()
-        if (link?.scheme != "lsglass") return finish()
+        val demo = intent.getBooleanExtra("demo", false)
+        val link = if (demo) null else find()
+        if (!demo && link?.scheme != "lsglass") return finish()
         load()
         Share.preview = null
         Share.received = null
         Share.progress = 0f
         Share.done = false
+        Share.isVideo = false
         Share.lastUri = ""
         Share.status = ""
-        net.start()
-        setContent { TapEffect { ReceiveCard({ open() }, { finish() }) } }
-        net.pull(link)
+        Share.ask = null
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            window.attributes = window.attributes.apply { blurBehindRadius = PopupGlass.behind.toInt().coerceIn(0, 150) }
+        }
+        if (!demo) net.start()
+        setContent { TapEffect { ReceiveCard({ open() }, { leave() }) } }
+        if (demo) showDemo() else net.pull(link!!)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        net.stop()
+    // Xem thu de chinh kinh, khong truyen tep
+    private fun showDemo() {
+        val bitmap = android.graphics.Bitmap.createBitmap(32, 40, android.graphics.Bitmap.Config.ARGB_8888)
+        for (x in 0 until 32) for (y in 0 until 40)
+            bitmap.setPixel(x, y, android.graphics.Color.rgb(60 + x * 6, 90 + y * 3, 220 - y * 3))
+        Share.preview = bitmap.asImageBitmap()
+        Share.ask = "Thiết bị mẫu muốn gửi 1 ảnh"
+        Share.answer = { yes -> if (yes) { Share.ask = null; Share.status = "Đã nhận"; Share.progress = 1f; Share.received = Share.preview } }
+    }
+
+    // Dang nhan do thi chi an di de khong ngat truyen tep
+    private fun leave() {
+        if (Share.ask == null && Share.progress > 0f && !Share.done) moveTaskToBack(true) else finish()
     }
 
     private fun open() {

@@ -346,6 +346,7 @@ private fun SettingsSheet(onClose: () -> Unit) {
 }
 
 private fun group(name: String) = when {
+    name.startsWith("popup") -> "Pop-up nhận tệp"
     name.startsWith("thumb") || name.startsWith("chroma") -> "Viên kính nổi"
     name.contains("rim") || name.contains("Rim") || name.startsWith("button") || name.contains("Highlight") -> "Viền sáng và viền đen"
     else -> "Thanh dock"
@@ -367,6 +368,7 @@ fun GlassSettings() {
                 }
             }
         }
+        item { Card("Xem thử") { b -> LiquidButton({ Share.demo() }, b) { BasicText("Mở pop-up mẫu", style = style(2)) } } }
         item { Card("Khác") { b -> LiquidButton({ tunes.forEach { it.set(it.default) } }, b) { BasicText("Đặt lại tất cả", style = style(2)) } } }
     }
 }
