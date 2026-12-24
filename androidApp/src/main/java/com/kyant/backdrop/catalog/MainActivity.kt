@@ -57,7 +57,10 @@ abstract class BaseActivity : ComponentActivity() {
         if (!loaded) {
             loaded = true
             tunes.forEach { if (prefs.contains(it.name)) it.set(prefs.getFloat(it.name, it.default)) }
-            Share.alias = prefs.getString("alias", Build.MODEL)!!
+            val deviceName = android.provider.Settings.Global.getString(contentResolver, "device_name")
+                ?.takeIf { it.isNotBlank() } ?: Build.MODEL
+            Share.alias = prefs.getString("alias", null)
+                ?.takeIf { it.isNotBlank() && it != Build.MODEL } ?: deviceName
             Share.quickSave = prefs.getBoolean("quickSave", false)
             Share.dockWidth = prefs.getFloat("dockWidth", 220f)
             for (i in 0..3) Share.weights[i] = prefs.getFloat("weight$i", Share.weights[i])
