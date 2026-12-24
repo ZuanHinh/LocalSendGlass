@@ -162,6 +162,7 @@ class LocalSend(private val context: Context) {
                 if (!NfcShare.active || (Share.nfcCode && q.getQueryParameter("code") != NfcShare.code)) return reply(403)
                 val peer = add(j, ip) ?: return reply(400)
                 NfcShare.until = 0
+                Share.tap(peer.alias)
                 reply(200)
                 send(peer, NfcShare.items)
             }
@@ -280,7 +281,7 @@ class LocalSend(private val context: Context) {
         if (ip == null) { Share.status = "Chưa kết nối Wi-Fi"; return }
         NfcShare.items = items
         NfcShare.code = if (Share.nfcCode) UUID.randomUUID().toString() else ""
-        NfcShare.link = "lsglass://share?ip=$ip&port=$PORT&fp=$me&code=${NfcShare.code}"
+        NfcShare.link = "lsglass://share?ip=$ip&port=$PORT&fp=$me&code=${NfcShare.code}&name=${Uri.encode(Share.alias)}"
         NfcShare.until = android.os.SystemClock.elapsedRealtime() + 60000
         Share.status = "Chạm máy nhận vào lưng máy này (trong 60 giây)"
     }
@@ -292,7 +293,8 @@ class LocalSend(private val context: Context) {
         val p = Peer("Máy gửi", ip, port, true, link.getQueryParameter("fp") ?: return@guard)
         Share.status = "Đang kết nối qua NFC"
         val (status, _) = post(p, "pull?code=${link.getQueryParameter("code")}", info())
-        if (status != 200) Share.status = "Máy gửi từ chối (mã $status)"
+        if (status == 200) Share.tap(link.getQueryParameter("name") ?: "Máy gửi")
+        else Share.status = "Máy gửi từ chối (mã $status)"
     } } }
 
     // Cập nhật trạng thái hiển thị mỗi 2 giây

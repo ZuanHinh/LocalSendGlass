@@ -31,6 +31,12 @@ object Share {
     var pickKind: (Int) -> Unit = {}
     var nfcCode by mutableStateOf(false)
     var nfc: () -> Unit = {}
+    var tapName by mutableStateOf("")
+    var tapId by mutableStateOf(0)
+    fun tap(name: String) {
+        tapName = name
+        tapId += 1
+    }
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

@@ -300,6 +300,11 @@ private fun SettingsSheet(onClose: () -> Unit) {
             }
         }
         item {
+            Card("Hiệu ứng chạm") { backdrop ->
+                LiquidButton({ Share.tap("Thiết bị mẫu") }, backdrop) { BasicText("Xem thử", style = style(2)) }
+            }
+        }
+        item {
             Card("Nút đóng") { backdrop ->
                 SliderRow("Cỡ icon đóng", "${Share.closeSize.toInt()}") {
                     LiquidSlider({ Share.closeSize }, { Share.closeSize = it }, 10f..32f, 1f, backdrop)

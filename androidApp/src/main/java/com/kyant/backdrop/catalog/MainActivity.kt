@@ -97,7 +97,7 @@ class MainActivity : BaseActivity() {
                 else -> net.share(picker.items)
             }
         }
-        setContent { AutoSave(); MainContent() }
+        setContent { AutoSave(); TapEffect { MainContent() } }
     }
 
     private val card by lazy { NfcAdapter.getDefaultAdapter(this) }
