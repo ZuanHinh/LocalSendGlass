@@ -97,6 +97,13 @@ class MainActivity : BaseActivity() {
                 else -> net.share(picker.items)
             }
         }
+        Share.vibrate = {
+            @Suppress("DEPRECATION")
+            val v = getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(
+                LongArray(11) { 100L }, intArrayOf(40, 80, 130, 190, 255, 255, 210, 160, 110, 70, 30), -1))
+            else v.vibrate(1100L)
+        }
         setContent { AutoSave(); TapEffect { MainContent() } }
     }
 

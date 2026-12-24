@@ -17,7 +17,11 @@ half4 main(float2 p) {
     float x = (d - t * size.y * 1.3) / (size.x * 0.22);
     float w = exp(-x * x) * (1.0 - t);
     float2 dir = (p - o) / max(d, 1.0);
-    half4 c = content.eval(p - dir * w * size.x * 0.12);
+    float2 q = p - dir * w * size.x * 0.12;
+    float2 ca = dir * w * size.x * 0.06;
+    half4 c = content.eval(q);
+    c.r = content.eval(q - ca).r;
+    c.b = content.eval(q + ca).b;
     c.rgb += w * 0.3;
     return c;
 }

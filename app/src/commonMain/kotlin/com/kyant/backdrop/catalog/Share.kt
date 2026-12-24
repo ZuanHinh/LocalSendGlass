@@ -37,6 +37,7 @@ object Share {
         tapName = name
         tapId += 1
     }
+    var vibrate: () -> Unit = {}
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

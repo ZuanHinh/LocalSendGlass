@@ -13,6 +13,7 @@
     </queries>
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application
         android:usesCleartextTraffic="true"
         android:allowBackup="true"
