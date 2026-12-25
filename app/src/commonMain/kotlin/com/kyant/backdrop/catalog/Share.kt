@@ -55,7 +55,9 @@ object Share {
     var thumb: (String) -> androidx.compose.ui.graphics.ImageBitmap? = { null }
     var forget: (String) -> Unit = {}
     var liveTest: () -> Unit = {}
-    var liveTest: () -> Unit = {}
+    var liveColor by mutableStateOf(0f)
+    val liveColorNames = listOf("Đen", "Xám", "Tím", "Hồng", "Cam", "Xanh lá", "Xanh dương")
+    val liveColors = listOf(0xFF000000, 0xFF5A5A5E, 0xFF7D4CDB, 0xFFE0457B, 0xFFE8701A, 0xFF2E9E4F, 0xFF0088FF)
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

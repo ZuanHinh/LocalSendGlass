@@ -31,7 +31,7 @@ abstract class BaseActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             snapshotFlow {
                 tunes.map { it.name to it.get() } + (0..3).map { "weight$it" to Share.weights[it] } +
-                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("vibOn" to Share.vibOn) + ("vibStrength" to Share.vibStrength) + ("vibLength" to Share.vibLength) + ("vibStyle" to Share.vibStyle) + ("sendOffset" to Share.sendOffset) + ("sendSize" to Share.sendSize) + ("nfcRequireCode" to Share.nfcCode) + ("recvOffset" to Share.headerOffset) + ("recvSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
+                    ("dockWidth" to Share.dockWidth) + ("alias" to Share.alias) + ("quickSave" to Share.quickSave) + ("liveColor" to Share.liveColor) + ("vibOn" to Share.vibOn) + ("vibStrength" to Share.vibStrength) + ("vibLength" to Share.vibLength) + ("vibStyle" to Share.vibStyle) + ("sendOffset" to Share.sendOffset) + ("sendSize" to Share.sendSize) + ("nfcRequireCode" to Share.nfcCode) + ("recvOffset" to Share.headerOffset) + ("recvSize" to Share.titleSize) + ("statusSize" to Share.statusSize) + ("spinSeconds" to Share.spinSeconds) + ("closeSize" to Share.closeSize) + ("history" to Share.history.joinToString("\n"))
             }.collect { values ->
                 val e = prefs.edit()
                 values.forEach { (k, v) ->
@@ -131,11 +131,7 @@ abstract class BaseActivity : ComponentActivity() {
             // Doi 3 giay de kip thoat ra man hinh chinh
             window.decorView.postDelayed({ showLive(applicationContext, "Đang nhận tệp", "anh.jpg", 40) }, 3000)
         }
-        Share.liveTest = {
-            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
-            // Doi 3 giay de kip thoat ra man hinh chinh
-            window.decorView.postDelayed({ showLive(applicationContext, "Đang nhận tệp", "anh.jpg", 40) }, 3000)
-        }
+        Share.liveColor = prefs.getFloat("liveColor", 0f)
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")

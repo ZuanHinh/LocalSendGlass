@@ -376,7 +376,7 @@ private fun SettingsSheet(onClose: () -> Unit) {
                             Line()
                             NavRow("Xem hiệu ứng chạm") { Share.tap("Thiết bị mẫu") }
                             Line()
-                            NavRow("Thử đảo Huawei") { Share.liveTest() }
+                            NavRow("Màu đảo: ${Share.liveColorNames[Share.liveColor.toInt()]}") { Share.liveColor = (Share.liveColor + 1f) % Share.liveColors.size }
                             Line()
                             NavRow("Thử đảo Huawei") { Share.liveTest() }
                         }

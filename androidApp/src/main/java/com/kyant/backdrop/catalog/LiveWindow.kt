@@ -14,18 +14,19 @@ fun showLive(context: Context, title: String, text: String, progress: Int) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(NotificationChannel("live", "Tiến trình", NotificationManager.IMPORTANCE_HIGH))
     val icon = Icon.createWithResource(context, android.R.drawable.stat_sys_download)
+    val color = Share.liveColors[Share.liveColor.toInt().coerceIn(0, Share.liveColors.lastIndex)].toInt()
     val capsule = Bundle().apply {
         putInt("notification.live.capsuleStatus", 1)
         putInt("notification.live.capsuleType", 1)
         putParcelable("notification.live.capsuleIcon", icon)
-        putInt("notification.live.capsuleBgColor", 0xFF0088FF.toInt())
+        putInt("notification.live.capsuleBgColor", color)
         putString("notification.live.capsuleTitle", "$progress%")
         putString("notification.live.capsuleContent", title)
     }
     val feature = Bundle().apply {
         putInt("notification.live.feature.indicatorType", 1)
         putInt("notification.live.feature.progress", progress)
-        putInt("notification.live.feature.progressColor", 0xFF0088FF.toInt())
+        putInt("notification.live.feature.progressColor", color)
     }
     val live = Bundle().apply {
         putInt("notification.live.operation", 0)
