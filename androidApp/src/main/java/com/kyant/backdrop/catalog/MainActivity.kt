@@ -153,7 +153,7 @@ class MainActivity : BaseActivity() {
                 else -> net.share(picker.items)
             }
         }
-                setContent { AutoSave(); TapEffect { MainContent() } }
+                setContent { AutoSave(); WithAppleOverscroll { TapEffect { MainContent() } } }
     }
 
     private val card by lazy { NfcAdapter.getDefaultAdapter(this) }
@@ -225,7 +225,7 @@ class GlassSettingsActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         load()
         Share.demo = { startActivity(android.content.Intent(this, NfcOpenActivity::class.java).putExtra("demo", true)) }
-        setContent { AutoSave(); GlassSettings() }
+        setContent { AutoSave(); WithAppleOverscroll { GlassSettings() } }
     }
 
     override fun onPause() {

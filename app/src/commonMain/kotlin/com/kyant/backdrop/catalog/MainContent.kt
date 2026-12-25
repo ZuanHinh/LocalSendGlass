@@ -1,6 +1,7 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import com.kyant.backdrop.catalog.utils.BackHandler
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import androidx.compose.ui.text.style.TextMotion
@@ -261,7 +262,7 @@ private fun SliderRow(label: String, value: String, slider: @Composable () -> Un
 }
 
 @Composable
-private fun Sheet(title: String, onClose: (() -> Unit)?, modifier: Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+private fun Sheet(title: String, onClose: (() -> Unit)?, modifier: Modifier, onBack: (() -> Unit)? = null, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     val dark = isSystemInDarkTheme()
     val color = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
     val layer = rememberLayerBackdrop()
@@ -283,6 +284,10 @@ private fun Sheet(title: String, onClose: (() -> Unit)?, modifier: Modifier, con
                 onDrawSurface = { drawRect(color.copy(alpha = 1f - under * (1f - (SheetBar.tint / 100f).coerceIn(0f, 1f)))) })) {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(Color.Gray.copy(alpha = 0.4f)))
             BasicText(title, Modifier.align(Alignment.Center), style = style(0, 18))
+            if (onBack != null) LiquidButton(onBack, layer,
+                Modifier.align(Alignment.CenterStart).padding(start = 16.dp).size(48.dp), horizontalPadding = 0.dp) {
+                BasicText("‹", style = style(1, 30))
+            }
             if (onClose != null) LiquidButton(onClose, layer,
                 Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(48.dp), horizontalPadding = 0.dp) {
                 Image(icons[3], "Đóng", Modifier.size(Share.closeSize.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
@@ -293,88 +298,129 @@ private fun Sheet(title: String, onClose: (() -> Unit)?, modifier: Modifier, con
 
 @Composable
 private fun SettingsSheet(onClose: () -> Unit) {
-    Sheet("Cài đặt", onClose, Modifier.fillMaxWidth().fillMaxHeight(0.92f)
-        .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))) {
-        item {
-            Card("Thiết bị") { backdrop ->
-                BasicTextField(Share.alias, { Share.alias = it }, Modifier.fillMaxWidth(), textStyle = style(1, 18), singleLine = true)
-                LiquidButton({ Share.quickSave = !Share.quickSave }, backdrop) {
-                    BasicText(if (Share.quickSave) "Lưu nhanh: Bật" else "Lưu nhanh: Tắt", style = style(2))
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    val titles = listOf("Cài đặt", "Màn hình chính", "Chữ và nút", "Rung và hiệu ứng")
+    BackHandler(page != 0) { page = 0 }
+    androidx.compose.runtime.key(page) {
+        Sheet(titles[page], onClose, Modifier.fillMaxWidth().fillMaxHeight(0.92f)
+            .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp)),
+            onBack = if (page == 0) null else ({ page = 0 })) {
+            when (page) {
+                0 -> {
+                    item {
+                        Group("Đổi tên để máy khác dễ nhận ra bạn.") { _ ->
+                            BasicTextField(Share.alias, { Share.alias = it }, Modifier.fillMaxWidth().padding(20.dp, 18.dp),
+                                textStyle = style(1, 17), singleLine = true)
+                        }
+                    }
+                    item {
+                        Group("Lưu nhanh nhận tệp ngay, không hỏi. Mã một lần chặn máy không chạm NFC lấy tệp.") { b ->
+                            ToggleRow("Lưu nhanh", { Share.quickSave }, { Share.quickSave = it }, b)
+                            Line()
+                            ToggleRow("Mã một lần (NFC)", { Share.nfcCode }, { Share.nfcCode = it }, b)
+                        }
+                    }
+                    item {
+                        Group(null) { _ ->
+                            NavRow(titles[1]) { page = 1 }
+                            Line()
+                            NavRow(titles[2]) { page = 2 }
+                            Line()
+                            NavRow(titles[3]) { page = 3 }
+                        }
+                    }
+                }
+                1 -> {
+                    item {
+                        Group("Tab Nhận") { b ->
+                            Slide("Dịch tiêu đề xuống", Share.headerOffset, { Share.headerOffset }, { Share.headerOffset = it }, 0f..100f, b)
+                            Slide("Cỡ chữ tiêu đề", Share.titleSize, { Share.titleSize }, { Share.titleSize = it }, 20f..48f, b)
+                            Slide("Cỡ chữ trạng thái", Share.statusSize, { Share.statusSize }, { Share.statusSize = it }, 18f..48f, b)
+                            Slide("Số giây mỗi vòng quay", Share.spinSeconds, { Share.spinSeconds }, { Share.spinSeconds = it }, 1f..30f, b)
+                        }
+                    }
+                    item {
+                        Group("Tab Gửi") { b ->
+                            Slide("Dịch tiêu đề xuống", Share.sendOffset, { Share.sendOffset }, { Share.sendOffset = it }, 0f..100f, b)
+                            Slide("Cỡ chữ tiêu đề", Share.sendSize, { Share.sendSize }, { Share.sendSize = it }, 20f..48f, b)
+                        }
+                    }
+                }
+                2 -> {
+                    item {
+                        Group("Độ dày chữ") { b ->
+                            for (i in 0..3) Slide(Share.weightNames[i], Share.weights[i], { Share.weights[i] }, { Share.weights[i] = it }, 100f..900f, b)
+                        }
+                    }
+                    item {
+                        Group("Thanh dock và nút đóng") { b ->
+                            Slide("Chiều rộng thanh dock", Share.dockWidth, { Share.dockWidth }, { Share.dockWidth = it }, 140f..340f, b)
+                            Slide("Cỡ icon đóng", Share.closeSize, { Share.closeSize }, { Share.closeSize = it }, 10f..32f, b)
+                        }
+                    }
+                }
+                else -> {
+                    item {
+                        Group(null) { b ->
+                            ToggleRow("Rung khi chạm", { Share.vibOn }, { Share.vibOn = it }, b)
+                            Line()
+                            NavRow("Kiểu rung: ${Share.vibStyles[Share.vibStyle.toInt()]}") { Share.vibStyle = (Share.vibStyle + 1f) % 3f }
+                            Line()
+                            Slide("Độ mạnh", Share.vibStrength, { Share.vibStrength }, { Share.vibStrength = it }, 1f..255f, b)
+                            Slide("Thời lượng (ms)", Share.vibLength, { Share.vibLength }, { Share.vibLength = it }, 200f..4000f, b)
+                        }
+                    }
+                    item {
+                        Group(null) { _ ->
+                            NavRow("Thử rung") { Share.vibrate() }
+                            Line()
+                            NavRow("Xem hiệu ứng chạm") { Share.tap("Thiết bị mẫu") }
+                        }
+                    }
                 }
             }
         }
-        item {
-            Card("Thanh dock") { backdrop ->
-                SliderRow("Chiều rộng", "${Share.dockWidth.toInt()}") {
-                    LiquidSlider({ Share.dockWidth }, { Share.dockWidth = it }, 140f..340f, 1f, backdrop)
-                }
-            }
+    }
+}
+
+@Composable
+private fun Group(note: String?, content: @Composable ColumnScope.(com.kyant.backdrop.Backdrop) -> Unit) {
+    val layer = rememberLayerBackdrop()
+    val color = if (isSystemInDarkTheme()) Color(0xFF2C2C2E) else Color.White
+    Column {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
+            Box(Modifier.matchParentSize().layerBackdrop(layer).background(color))
+            Column { content(layer) }
         }
-        item {
-            Card("Màn hình chính") { backdrop ->
-                SliderRow("Tab Nhận: dịch tiêu đề xuống", "${Share.headerOffset.toInt()}") {
-                    LiquidSlider({ Share.headerOffset }, { Share.headerOffset = it }, 0f..100f, 1f, backdrop)
-                }
-                SliderRow("Tab Nhận: cỡ chữ tiêu đề", "${Share.titleSize.toInt()}") {
-                    LiquidSlider({ Share.titleSize }, { Share.titleSize = it }, 20f..48f, 1f, backdrop)
-                }
-                SliderRow("Tab Gửi: dịch tiêu đề xuống", "${Share.sendOffset.toInt()}") {
-                    LiquidSlider({ Share.sendOffset }, { Share.sendOffset = it }, 0f..100f, 1f, backdrop)
-                }
-                SliderRow("Tab Gửi: cỡ chữ tiêu đề", "${Share.sendSize.toInt()}") {
-                    LiquidSlider({ Share.sendSize }, { Share.sendSize = it }, 20f..48f, 1f, backdrop)
-                }
-                SliderRow("Cỡ chữ trạng thái", "${Share.statusSize.toInt()}") {
-                    LiquidSlider({ Share.statusSize }, { Share.statusSize = it }, 18f..48f, 1f, backdrop)
-                }
-                SliderRow("Số giây mỗi vòng quay", "${Share.spinSeconds.toInt()}") {
-                    LiquidSlider({ Share.spinSeconds }, { Share.spinSeconds = it }, 1f..30f, 1f, backdrop)
-                }
-            }
-        }
-        item {
-            Card("NFC") { backdrop ->
-                LiquidButton({ Share.nfcCode = !Share.nfcCode }, backdrop) {
-                    BasicText(if (Share.nfcCode) "Mã một lần: Bật" else "Mã một lần: Tắt", style = style(2))
-                }
-            }
-        }
-        item {
-            Card("Hiệu ứng chạm") { backdrop ->
-                LiquidButton({ Share.tap("Thiết bị mẫu") }, backdrop) { BasicText("Xem thử", style = style(2)) }
-            }
-        }
-        item {
-            Card("Rung khi chạm") { backdrop ->
-                LiquidButton({ Share.vibOn = !Share.vibOn }, backdrop) {
-                    BasicText(if (Share.vibOn) "Rung: Bật" else "Rung: Tắt", style = style(2))
-                }
-                SliderRow("Độ mạnh (1–255)", "${Share.vibStrength.toInt()}") {
-                    LiquidSlider({ Share.vibStrength }, { Share.vibStrength = it }, 1f..255f, 1f, backdrop)
-                }
-                SliderRow("Thời lượng (ms)", "${Share.vibLength.toInt()}") {
-                    LiquidSlider({ Share.vibLength }, { Share.vibLength = it }, 200f..4000f, 50f, backdrop)
-                }
-                LiquidButton({ Share.vibStyle = (Share.vibStyle + 1f) % 3f }, backdrop) {
-                    BasicText("Kiểu: ${Share.vibStyles[Share.vibStyle.toInt()]}", style = style(2))
-                }
-                LiquidButton({ Share.vibrate() }, backdrop) { BasicText("Thử rung", style = style(2)) }
-            }
-        }
-        item {
-            Card("Nút đóng") { backdrop ->
-                SliderRow("Cỡ icon đóng", "${Share.closeSize.toInt()}") {
-                    LiquidSlider({ Share.closeSize }, { Share.closeSize = it }, 10f..32f, 1f, backdrop)
-                }
-            }
-        }
-        item {
-            Card("Độ dày chữ") { backdrop ->
-                for (i in 0..3) SliderRow(Share.weightNames[i], "${Share.weights[i].toInt()}") {
-                    LiquidSlider({ Share.weights[i] }, { Share.weights[i] = it }, 100f..900f, 1f, backdrop)
-                }
-            }
-        }
+        if (note != null) BasicText(note, Modifier.padding(20.dp, 10.dp), style = style(1, 13).copy(color = Color(0xFF8E8E93)))
+    }
+}
+
+@Composable
+private fun Line() = Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(Color.Gray.copy(alpha = 0.3f)))
+
+@Composable
+private fun ToggleRow(label: String, value: () -> Boolean, set: (Boolean) -> Unit, backdrop: com.kyant.backdrop.Backdrop) {
+    Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(label, Modifier.weight(1f), style = style(1, 16))
+        LiquidToggle(value, set, backdrop)
+    }
+}
+
+@Composable
+private fun NavRow(label: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(60.dp).clickable(interactionSource = null, indication = null, onClick = onClick)
+        .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(label, Modifier.weight(1f), style = style(1, 16))
+        BasicText("›", style = style(1, 22).copy(color = Color(0xFF8E8E93)))
+    }
+}
+
+@Composable
+private fun Slide(label: String, shown: Float, get: () -> Float, set: (Float) -> Unit,
+                  range: ClosedFloatingPointRange<Float>, backdrop: com.kyant.backdrop.Backdrop) {
+    Box(Modifier.padding(20.dp, 10.dp)) {
+        SliderRow(label, "${shown.toInt()}") { LiquidSlider(get, set, range, 1f, backdrop) }
     }
 }
 
