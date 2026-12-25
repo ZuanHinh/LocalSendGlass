@@ -377,6 +377,8 @@ private fun SettingsSheet(onClose: () -> Unit) {
                             NavRow("Xem hiệu ứng chạm") { Share.tap("Thiết bị mẫu") }
                             Line()
                             NavRow("Thử đảo Huawei") { Share.liveTest() }
+                            Line()
+                            NavRow("Thử đảo Huawei") { Share.liveTest() }
                         }
                     }
                 }

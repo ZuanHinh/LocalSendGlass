@@ -55,6 +55,7 @@ object Share {
     var thumb: (String) -> androidx.compose.ui.graphics.ImageBitmap? = { null }
     var forget: (String) -> Unit = {}
     var liveTest: () -> Unit = {}
+    var liveTest: () -> Unit = {}
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}
