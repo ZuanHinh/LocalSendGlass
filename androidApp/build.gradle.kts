@@ -13,7 +13,7 @@ android {
         minSdk = 23
         targetSdk = 37
         versionCode = 3
-        versionName = "1.30"
+        versionName = "1.31"
         androidResources.localeFilters += arrayOf("en")
     }
 

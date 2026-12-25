@@ -28,6 +28,24 @@ class Picker(private val a: ComponentActivity) {
         if (tree != null) set(walk(tree, DocumentsContract.getTreeDocumentId(tree), ""))
     }
 
+    private val photos = a.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val data = r.data ?: return@registerForActivityResult
+        val uris = data.clipData?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } } ?: listOfNotNull(data.data)
+        if (uris.isNotEmpty()) set(uris.mapNotNull(::fromUri))
+    }
+
+    // Mo Google Photos; may khong co thi dung trinh chon cua he thong
+    private fun pickMedia() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).setType("*/*")
+            .setPackage("com.google.android.apps.photos")
+            .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        runCatching { photos.launch(intent) }.onFailure {
+            Share.status = "Không mở được Google Photos"
+            files.launch(arrayOf("image/*", "video/*"))
+        }
+    }
+
     private fun fromUri(uri: Uri) = a.contentResolver.query(uri, null, null, null, null)?.use {
         it.moveToFirst()
         Outgoing(it.getString(it.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)),
@@ -61,7 +79,7 @@ class Picker(private val a: ComponentActivity) {
     fun pick(kind: Int) {
         when (kind) {
             0 -> files.launch(arrayOf("*/*"))
-            1 -> files.launch(arrayOf("image/*", "video/*"))
+            1 -> pickMedia()
             2 -> {
                 val clip = (a.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)
                 val value = clip?.coerceToText(a)?.toString().orEmpty()
