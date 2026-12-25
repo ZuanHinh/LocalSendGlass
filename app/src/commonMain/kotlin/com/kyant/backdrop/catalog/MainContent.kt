@@ -392,14 +392,27 @@ fun GlassSettings() {
 
 @Composable
 private fun HistorySheet(onClose: () -> Unit) {
+    var sent by remember { mutableStateOf(false) }
     Sheet("Lịch sử", onClose, Modifier.fillMaxWidth().fillMaxHeight(0.92f)
         .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))) {
         item {
-            Card("Gần đây") { backdrop ->
-                if (Share.history.isEmpty()) BasicText("Chưa có tệp nào", style = style(1))
-                Share.history.forEach { BasicText(it, style = style(1)) }
-                if (Share.history.isNotEmpty()) LiquidButton({ Share.history.clear() }, backdrop) {
-                    BasicText("Xóa lịch sử", style = style(2))
+            Card("Loại") { backdrop ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("Đã nhận" to false, "Đã gửi" to true).forEach { (label, value) ->
+                        LiquidButton({ sent = value }, backdrop) {
+                            BasicText(if (sent == value) "✓ $label" else label, style = style(2))
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            val list = Share.history.filter { it.startsWith("Đã gửi") == sent }
+            Card(if (sent) "Đã gửi" else "Đã nhận") { backdrop ->
+                if (list.isEmpty()) BasicText("Chưa có tệp nào", style = style(1))
+                list.forEach { BasicText(it.substringAfter(if (sent) "Đã gửi đến " else "Đã nhận: "), style = style(1)) }
+                if (list.isNotEmpty()) LiquidButton({ Share.history.removeAll { it.startsWith("Đã gửi") == sent } }, backdrop) {
+                    BasicText(if (sent) "Xóa lịch sử gửi" else "Xóa lịch sử nhận", style = style(2))
                 }
             }
         }
