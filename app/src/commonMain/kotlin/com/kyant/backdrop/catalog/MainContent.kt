@@ -1,6 +1,8 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -229,7 +231,7 @@ fun MainContent() {
             translationY = back * 64.dp.toPx()
         },
             enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-            HistorySheet { history = false }
+            HistorySheet(tab == 1) { history = false }
         }
     }
 }
@@ -261,16 +263,30 @@ private fun SliderRow(label: String, value: String, slider: @Composable () -> Un
 @Composable
 private fun Sheet(title: String, onClose: (() -> Unit)?, modifier: Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     val dark = isSystemInDarkTheme()
+    val color = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
     val layer = rememberLayerBackdrop()
+    val body = rememberLayerBackdrop()
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Khi noi dung truot len duoi thanh thi thanh chuyen thanh lop lam mo
+    val under by androidx.compose.animation.core.animateFloatAsState(
+        if (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0) 1f else 0f, label = "bar")
     Box(modifier.pointerInput(Unit) { detectTapGestures { } }) {
-        Box(Modifier.matchParentSize().layerBackdrop(layer).background(if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)))
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 88.dp, bottom = 60.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp), content = content)
-        BasicText(title, Modifier.align(Alignment.TopCenter).padding(top = 28.dp), style = style(0, 18))
-        if (onClose != null) LiquidButton(onClose, layer,
-            Modifier.align(Alignment.TopEnd).padding(16.dp).size(48.dp), horizontalPadding = 0.dp) {
-            Image(icons[3], "Đóng", Modifier.size(Share.closeSize.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
+        Box(Modifier.matchParentSize().layerBackdrop(layer).background(color))
+        Box(Modifier.fillMaxSize().layerBackdrop(body).background(color)) {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list,
+                contentPadding = PaddingValues(top = 100.dp, bottom = 60.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+        }
+        Box(Modifier.fillMaxWidth().height(84.dp)
+            .drawBackdrop(backdrop = body, shape = { androidx.compose.ui.graphics.RectangleShape },
+                effects = { if (SheetBar.blur > 0f) blur(SheetBar.blur.dp.toPx()) }, highlight = null, shadow = null,
+                onDrawSurface = { drawRect(color.copy(alpha = 1f - under * (1f - (SheetBar.tint / 100f).coerceIn(0f, 1f)))) })) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(Color.Gray.copy(alpha = 0.4f)))
+            BasicText(title, Modifier.align(Alignment.Center), style = style(0, 18))
+            if (onClose != null) LiquidButton(onClose, layer,
+                Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(48.dp), horizontalPadding = 0.dp) {
+                Image(icons[3], "Đóng", Modifier.size(Share.closeSize.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
+            }
         }
     }
 }
@@ -363,6 +379,7 @@ private fun SettingsSheet(onClose: () -> Unit) {
 }
 
 private fun group(name: String) = when {
+    name.startsWith("sheet") -> "Thanh tiêu đề bảng"
     name.startsWith("popup") -> "Pop-up nhận tệp"
     name.startsWith("thumb") || name.startsWith("chroma") -> "Viên kính nổi"
     name.contains("rim") || name.contains("Rim") || name.startsWith("button") || name.contains("Highlight") -> "Viền sáng và viền đen"
@@ -391,31 +408,12 @@ fun GlassSettings() {
 }
 
 @Composable
-private fun HistorySheet(onClose: () -> Unit) {
-    var sent by remember { mutableStateOf(false) }
-    Sheet("Lịch sử", onClose, Modifier.fillMaxWidth().fillMaxHeight(0.92f)
+private fun HistorySheet(sent: Boolean, onClose: () -> Unit) {
+    Sheet(if (sent) "Lịch sử gửi" else "Lịch sử nhận", onClose, Modifier.fillMaxWidth().fillMaxHeight(0.92f)
         .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))) {
-        item {
-            Card("Loại") { backdrop ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf("Đã nhận" to false, "Đã gửi" to true).forEach { (label, value) ->
-                        LiquidButton({ sent = value }, backdrop) {
-                            BasicText(if (sent == value) "✓ $label" else label, style = style(2))
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            val list = Share.history.filter { it.startsWith("Đã gửi") == sent }
-            Card(if (sent) "Đã gửi" else "Đã nhận") { backdrop ->
-                if (list.isEmpty()) BasicText("Chưa có tệp nào", style = style(1))
-                list.forEach { BasicText(it.substringAfter(if (sent) "Đã gửi đến " else "Đã nhận: "), style = style(1)) }
-                if (list.isNotEmpty()) LiquidButton({ Share.history.removeAll { it.startsWith("Đã gửi") == sent } }, backdrop) {
-                    BasicText(if (sent) "Xóa lịch sử gửi" else "Xóa lịch sử nhận", style = style(2))
-                }
-            }
-        }
+        val list = Share.history.map { Entry(it) }.filter { it.sent == sent }
+        if (list.isEmpty()) item { BasicText("Chưa có tệp nào", style = style(1)) }
+        items(list.size) { i -> androidx.compose.runtime.key(list[i].raw) { HistoryRow(list[i]) } }
     }
 }
 

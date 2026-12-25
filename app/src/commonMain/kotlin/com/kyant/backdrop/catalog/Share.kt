@@ -51,6 +51,9 @@ object Share {
     var vibLength by mutableStateOf(1800f)
     var vibStyle by mutableStateOf(0f)
     val vibStyles = listOf("Mạnh dần rồi nhẹ", "Đều liên tục", "Nhịp đập")
+    var formatTime: (Long) -> String = { "" }
+    var thumb: (String) -> androidx.compose.ui.graphics.ImageBitmap? = { null }
+    var forget: (String) -> Unit = {}
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

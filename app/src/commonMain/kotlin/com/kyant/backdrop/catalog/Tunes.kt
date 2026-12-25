@@ -9,6 +9,8 @@ class Tune(val name: String, val label: String, val get: () -> Float, val set: (
 }
 
 val tunes = listOf(
+    Tune("sheetblur", "Độ mờ thanh tiêu đề", { SheetBar.blur }, { SheetBar.blur = it }, 60f),
+    Tune("sheettint", "Độ đục khi cuộn (%)", { SheetBar.tint }, { SheetBar.tint = it }, 100f),
     Tune("popupbehind", "Làm mờ màn hình phía sau", { PopupGlass.behind }, { PopupGlass.behind = it }, 150f),
     Tune("popupopacity", "Độ đục khung (%)", { PopupGlass.opacity }, { PopupGlass.opacity = it }, 100f),
     Tune("popupblur", "Độ mờ của kính", { PopupGlass.blur }, { PopupGlass.blur = it }, 64f),

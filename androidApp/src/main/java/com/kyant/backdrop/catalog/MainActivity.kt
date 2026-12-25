@@ -122,6 +122,10 @@ abstract class BaseActivity : ComponentActivity() {
         Share.vibStrength = prefs.getFloat("vibStrength", 160f)
         Share.vibLength = prefs.getFloat("vibLength", 1800f)
         Share.vibStyle = prefs.getFloat("vibStyle", 0f)
+        Share.thumb = { android.graphics.BitmapFactory.decodeFile(it)?.asImageBitmap() }
+        Share.forget = { java.io.File(it).delete() }
+        Share.formatTime = { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+            .format(java.util.Date(it)) }
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")

@@ -51,6 +51,7 @@ class LocalSend(private val context: Context) {
     private val group = InetAddress.getByName("224.0.0.167")
     private var server: ServerSocket? = null
     private var total = 0L
+    private var sender = ""
     private var got = 0L
     private var left = 0
     private var udp: MulticastSocket? = null
@@ -173,6 +174,7 @@ class LocalSend(private val context: Context) {
                 val j = JSONObject(json())
                 val list = j.getJSONObject("files")
                 val from = j.getJSONObject("info").optString("alias", ip)
+                sender = from
                 total = 0; got = 0; left = list.length()
                 Share.progress = 0f; Share.done = false; Share.isVideo = false; Share.received = null; Share.preview = null
                 for (id in list.keys()) list.getJSONObject(id).let { f ->
@@ -211,6 +213,7 @@ class LocalSend(private val context: Context) {
                 val f = files[q.getQueryParameter("fileId")]
                 if (f == null || f.first != q.getQueryParameter("token") || session != q.getQueryParameter("sessionId")) return reply(403)
                 Share.status = "Đang nhận ${f.second}"
+                val before = got
                 save(f.second) { out ->
                     body(object : FilterOutputStream(out) {
                         override fun write(b: ByteArray, off: Int, len: Int) {
@@ -227,12 +230,30 @@ class LocalSend(private val context: Context) {
                         ?.let { Share.received = it.asImageBitmap() }
                 }
                 Share.status = "Đã nhận ${f.second}"
-                Share.log("Đã nhận: ${f.second}")
+                val saved = Share.lastUri
+                record("R", f.second, got - before, sender,
+                    if (saved.isEmpty()) null else ({ context.contentResolver.openInputStream(Uri.parse(saved))!! }))
                 reply(200)
             }
             "cancel" -> { files.clear(); reply(200) }
             else -> reply(404)
         }
+    }
+
+    // Ghi lich su kem anh thu nho luu rieng trong app
+    private fun record(kind: String, name: String, size: Long, peer: String, open: (() -> InputStream)?) {
+        val time = System.currentTimeMillis()
+        var path = ""
+        if (open != null && (isImage(name) || isVideo(name))) runCatching {
+            picture(96, open)?.let { bitmap ->
+                val dir = File(context.filesDir, "history").apply { mkdirs() }
+                val file = File(dir, "$time-${name.hashCode()}.jpg")
+                file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+                path = file.absolutePath
+            }
+        }
+        fun clean(t: String) = t.replace('\t', ' ').replace('\n', ' ')
+        Share.log(listOf(kind, clean(name), time, size, clean(peer), path).joinToString("\t"))
     }
 
     private fun save(name: String, write: (OutputStream) -> Unit) {
@@ -304,7 +325,7 @@ class LocalSend(private val context: Context) {
             c.setFixedLengthStreamingMode(f.size)
             c.outputStream.use { out -> f.open().use { it.copyTo(out) } }
             if (c.responseCode != 200) throw IOException("mã ${c.responseCode}")
-            Share.log("Đã gửi đến ${p.alias}: ${f.name}")
+            record("S", f.name.substringAfterLast('/'), f.size, p.alias, f.open)
         }
         Share.status = "Đã gửi xong"
     } } }
