@@ -126,6 +126,11 @@ abstract class BaseActivity : ComponentActivity() {
         Share.forget = { java.io.File(it).delete() }
         Share.formatTime = { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
             .format(java.util.Date(it)) }
+        Share.liveTest = {
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+            // Doi 3 giay de kip thoat ra man hinh chinh
+            window.decorView.postDelayed({ showLive(applicationContext, "Đang nhận tệp", "anh.jpg", 40) }, 3000)
+        }
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
