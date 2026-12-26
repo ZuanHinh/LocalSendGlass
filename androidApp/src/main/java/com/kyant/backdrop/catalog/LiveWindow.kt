@@ -69,7 +69,7 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
         .setProgress(100, progress, false).setOnlyAlertOnce(true).addExtras(live)
         .apply {
             Live.thumb?.let { setLargeIcon(it) }
-            if (!done) addAction(Notification.Action.Builder(null as Icon?, "Hủy",
+            if (!done) addAction(Notification.Action.Builder(Icon.createWithBitmap(closeIcon()), "Hủy",
                 android.app.PendingIntent.getBroadcast(context, 1,
                     android.content.Intent(context, CancelReceiver::class.java),
                     android.app.PendingIntent.FLAG_IMMUTABLE)).build())
@@ -228,4 +228,17 @@ class CancelReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: android.content.Intent) {
         Live.cancelled = true
     }
+}
+
+private fun closeIcon(): Bitmap {
+    val out = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF3B30.toInt() }
+    canvas.drawCircle(48f, 48f, 46f, paint)
+    paint.xfermode = android.graphics.PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+    paint.strokeWidth = 9f
+    paint.strokeCap = Paint.Cap.ROUND
+    canvas.drawLine(32f, 32f, 64f, 64f, paint)
+    canvas.drawLine(64f, 32f, 32f, 64f, paint)
+    return out
 }
