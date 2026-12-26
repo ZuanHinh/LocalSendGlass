@@ -128,8 +128,17 @@ abstract class BaseActivity : ComponentActivity() {
             .format(java.util.Date(it)) }
         Share.liveTest = {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
-            // Doi 3 giay de kip thoat ra man hinh chinh
-            window.decorView.postDelayed({ showLive(applicationContext, "Đang nhận tệp", "anh.jpg", 40) }, 3000)
+            val app = applicationContext
+            kotlin.concurrent.thread {
+                Thread.sleep(3000) // kip vuot ra man hinh chinh
+                for (i in 0..25) {
+                    showLive(app, "Đang nhận tệp", "anh.jpg", i * 4, angle = i * 45f % 360f, first = i == 0)
+                    if (i < 25) Thread.sleep(400)
+                }
+                showLive(app, "Đã nhận", "anh.jpg", 100, done = true, first = false)
+                Thread.sleep(3000)
+                showReceived(app, "anh.jpg")
+            }
         }
         Share.liveColor = prefs.getFloat("liveColor", 0f)
         Share.accent = prefs.getLong("accent", 0xFF0088FF)

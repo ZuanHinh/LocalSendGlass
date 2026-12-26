@@ -30,11 +30,8 @@ private fun spinning(context: Context, angle: Float): Bitmap {
 
 private fun tick(): Bitmap {
     val out = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
-    val path = Path().apply { moveTo(20f, 50f); lineTo(40f, 70f); lineTo(76f, 30f) }
-    Canvas(out).drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = -1; style = Paint.Style.STROKE; strokeWidth = 11f
-        strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
-    })
+    val path = androidx.core.graphics.PathParser.createPathFromPathData("M12 23Q7.5 23 4.3 19.8Q1 16.5 1 12Q1 7.5 4.2 4.2Q7.5 1 12 1Q16.4 1 19.7 4.3Q23 7.5 23 12Q23 16.5 19.7 19.8Q16.5 23 12 23ZM11.4 17 16.9 8.4Q17.2 8 17.2 7.7Q17.2 7.3 16.9 7.1Q16.6 6.8 16.2 6.8Q15.8 6.8 15.5 7.3L10.5 15.4L7.9 12Q7.6 11.5 7.1 11.5Q6.7 11.5 6.4 11.8Q6.2 12.1 6.2 12.5Q6.2 12.8 6.4 13.2L9.6 17Q10 17.5 10.5 17.5Q11 17.5 11.4 17Z")
+    Canvas(out).apply { scale(4f, 4f) }.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 })
     return out
 }
 
@@ -106,4 +103,13 @@ object Live {
             if (run == mine) manager.cancel(1)
         }
     }
+}
+
+// An vien va de lai thong bao thuong
+fun showReceived(context: Context, name: String) {
+    if (Build.VERSION.SDK_INT < 26) return
+    val manager = context.getSystemService(NotificationManager::class.java)
+    manager.cancel(1)
+    manager.notify(2, Notification.Builder(context, "live").setSmallIcon(Icon.createWithBitmap(tick()))
+        .setContentTitle("Đã nhận tệp").setContentText(name).setColor(Share.accent.toInt()).setAutoCancel(true).build())
 }
