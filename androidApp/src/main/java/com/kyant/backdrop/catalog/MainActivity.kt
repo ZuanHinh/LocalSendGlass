@@ -70,6 +70,17 @@ abstract class BaseActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < 26) return v.vibrate(length)
         val style = Share.vibStyle.toInt()
         // May khong chinh duoc bien do: muc nhe duoc gia lap bang bat tat nhanh
+        // May khong chinh duoc bien do: nhe dan bang cach rut ngan moi nhip rung
+        if (style == 0 && !v.hasAmplitudeControl()) {
+            val slots = (length / 40).toInt().coerceAtLeast(1)
+            val times = LongArray(slots * 2)
+            for (i in 0 until slots) {
+                val on = (8 + 32 * kotlin.math.sin(Math.PI * (i + 0.5) / slots)).toLong().coerceAtMost(40L)
+                times[i * 2] = 40L - on
+                times[i * 2 + 1] = on
+            }
+            return v.vibrate(android.os.VibrationEffect.createWaveform(times, -1))
+        }
         val soft = !v.hasAmplitudeControl() && Share.vibStrength < 128f
         val step = if (soft) 7L else if (style == 2) 120L else length / 22
         val count = (length / step).toInt().coerceAtLeast(1)
