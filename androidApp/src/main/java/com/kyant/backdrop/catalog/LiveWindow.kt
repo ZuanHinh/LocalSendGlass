@@ -76,6 +76,7 @@ object Live {
 
     fun start(context: Context, name: String, sending: Boolean) {
         val mine = ++run
+        keepAlive(context, true)
         kotlin.concurrent.thread {
             var angle = 0f
             var first = true
@@ -96,11 +97,17 @@ object Live {
         val manager = context.getSystemService(NotificationManager::class.java)
         kotlin.concurrent.thread {
             Thread.sleep(450)
-            if (!ok) return@thread manager.cancel(1)
+            if (!ok) {
+                keepAlive(context, false)
+                return@thread manager.cancel(1)
+            }
             val mine = run
             showLive(context, if (sending) "Đã gửi" else "Đã nhận", "Hoàn tất", 100, sending, done = true, first = false)
             Thread.sleep(4000)
-            if (run == mine) manager.cancel(1)
+            if (run == mine) {
+                manager.cancel(1)
+                keepAlive(context, false)
+            }
         }
     }
 }

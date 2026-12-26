@@ -129,6 +129,7 @@ abstract class BaseActivity : ComponentActivity() {
         Share.liveTest = {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
             val app = applicationContext
+            keepAlive(app, true)
             kotlin.concurrent.thread {
                 Thread.sleep(3000) // kip vuot ra man hinh chinh
                 for (i in 0..25) {
@@ -138,6 +139,7 @@ abstract class BaseActivity : ComponentActivity() {
                 showLive(app, "Đã nhận", "anh.jpg", 100, done = true, first = false)
                 Thread.sleep(3000)
                 showReceived(app, "anh.jpg")
+                keepAlive(app, false)
             }
         }
         Share.liveColor = prefs.getFloat("liveColor", 0f)
