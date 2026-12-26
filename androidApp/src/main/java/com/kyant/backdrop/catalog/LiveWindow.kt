@@ -52,7 +52,8 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
         putString("notification.live.capsuleContent", title)
     }
     val feature = Bundle().apply {
-        putInt("notification.live.feature.indicatorType", 1)
+        putInt("notification.live.feature.indicatorType", 2)
+        putParcelable("notification.live.feature.indicatorIcon", Icon.createWithBitmap(rounded(null, context)))
         putInt("notification.live.feature.progress", progress)
         putInt("notification.live.feature.progressColor", color)
     }
