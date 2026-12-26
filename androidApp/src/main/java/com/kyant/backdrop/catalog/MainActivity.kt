@@ -71,7 +71,7 @@ abstract class BaseActivity : ComponentActivity() {
         val style = Share.vibStyle.toInt()
         // May khong chinh duoc bien do: muc nhe duoc gia lap bang bat tat nhanh
         val soft = !v.hasAmplitudeControl() && Share.vibStrength < 128f
-        val step = if (soft) 15L else if (style == 2) 120L else length / 22
+        val step = if (soft) 7L else if (style == 2) 120L else length / 22
         val count = (length / step).toInt().coerceAtLeast(1)
         val levels = IntArray(count) { i ->
             val level = when {
