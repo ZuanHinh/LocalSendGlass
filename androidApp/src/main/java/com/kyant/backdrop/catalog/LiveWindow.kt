@@ -64,7 +64,7 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
         putBundle("notification.live.capsule", capsule)
     }
     val notification = Notification.Builder(context, "live")
-        .setSmallIcon(icon).setContentTitle(title).setContentText("━".repeat(progress / 10) + "┄".repeat(10 - progress / 10) + "  " + progress + "% · " + text).setColor(color)
+        .setSmallIcon(icon).setContentTitle(title).setContentText(textBar(progress, color)).setColor(color)
         .setOnlyAlertOnce(true).addExtras(live)
         .apply {
             Live.thumb?.let { setLargeIcon(it) }
@@ -240,4 +240,13 @@ private fun closeIcon(): Bitmap {
     canvas.drawLine(32f, 32f, 64f, 64f, paint)
     canvas.drawLine(64f, 32f, 32f, 64f, paint)
     return out
+}
+
+private fun textBar(progress: Int, color: Int): CharSequence {
+    val cells = 14
+    val filled = (progress * cells / 100).coerceIn(0, cells)
+    val text = android.text.SpannableString("━".repeat(cells) + "  " + progress + "%")
+    text.setSpan(android.text.style.ForegroundColorSpan(color), 0, filled, 0)
+    text.setSpan(android.text.style.ForegroundColorSpan(0xFFD1D1D6.toInt()), filled, cells, 0)
+    return text
 }
