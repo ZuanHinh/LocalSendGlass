@@ -67,8 +67,12 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
     val notification = Notification.Builder(context, "live")
         .setSmallIcon(icon).setContentTitle(title).setContentText(text).setColor(color)
         .setProgress(100, progress, false).setOnlyAlertOnce(true).addExtras(live)
-        .apply { card(context, this, Live.name.ifEmpty { text }, progress, sending, done) }.build()
+        .build()
     manager.notify(1, notification)
+    manager.createNotificationChannel(NotificationChannel("card", "Thẻ truyền tệp", NotificationManager.IMPORTANCE_LOW))
+    val own = Notification.Builder(context, "card").setSmallIcon(icon).setOnlyAlertOnce(true)
+    card(context, own, Live.name.ifEmpty { text }, progress, sending, done)
+    manager.notify(4, own.build())
 }
 
 // Cap nhat vien theo Share.progress cho den khi truyen xong hoac dung
@@ -97,7 +101,7 @@ object Live {
                 }
                 first = false
                 angle = (angle + 45f) % 360f
-                Thread.sleep(400)
+                Thread.sleep(500)
             }
         }
     }
@@ -107,10 +111,10 @@ object Live {
         busy = false
         val manager = context.getSystemService(NotificationManager::class.java)
         kotlin.concurrent.thread {
-            Thread.sleep(450)
+            Thread.sleep(600)
             if (!ok) {
                 keepAlive(context, false)
-                return@thread manager.cancel(1)
+                return@thread manager.run { cancel(1); cancel(4) }
             }
             val mine = run
             showLive(context, if (sending) "Đã gửi" else "Đã nhận", "Hoàn tất", 100, sending, done = true, first = false)
@@ -130,6 +134,7 @@ fun showReceived(context: Context, name: String) {
     if (Build.VERSION.SDK_INT < 26) return
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.cancel(1)
+    manager.cancel(4)
     manager.notify(2, Notification.Builder(context, "live").setSmallIcon(Icon.createWithBitmap(tick()))
         .setContentTitle("Đã nhận tệp").setContentText(name).setColor(Share.accent.toInt()).setAutoCancel(true).build())
 }
@@ -212,6 +217,7 @@ private fun keepCard(context: Context, sending: Boolean) {
     val builder = Notification.Builder(context, "live").setSmallIcon(Icon.createWithBitmap(tick()))
         .setOnlyAlertOnce(true).setAutoCancel(true)
     card(context, builder, Live.name, 100, sending, true)
+    manager.cancel(4)
     manager.notify(2, builder.build())
 }
 

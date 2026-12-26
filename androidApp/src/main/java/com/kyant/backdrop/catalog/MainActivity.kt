@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.asImageBitmap
 
 private var loaded = false
+@Volatile private var demoRun = 0
 
 abstract class BaseActivity : ComponentActivity() {
     protected val prefs by lazy { getSharedPreferences("glass", MODE_PRIVATE) }
@@ -149,11 +150,13 @@ abstract class BaseActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
             val app = applicationContext
             keepAlive(app, true)
+            val token = ++demoRun
             kotlin.concurrent.thread {
                 Thread.sleep(3000) // kip vuot ra man hinh chinh
                 for (i in 0..100) {
+                    if (demoRun != token) return@thread
                     showLive(app, "Đang nhận tệp", "anh.jpg", i, angle = i * 45f % 360f, first = i == 0)
-                    if (i < 100) Thread.sleep(250)
+                    if (i < 100) Thread.sleep(500)
                 }
                 showLive(app, "Đã nhận", "anh.jpg", 100, done = true, first = false)
                 Thread.sleep(3000)
