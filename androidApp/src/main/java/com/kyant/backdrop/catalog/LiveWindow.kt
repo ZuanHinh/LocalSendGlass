@@ -13,7 +13,13 @@ fun showLive(context: Context, title: String, text: String, progress: Int) {
     if (Build.VERSION.SDK_INT < 26) return
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(NotificationChannel("live", "Tiến trình", NotificationManager.IMPORTANCE_HIGH))
-    val icon = Icon.createWithResource(context, android.R.drawable.stat_sys_download)
+    // Logo LocalSend to trang
+    val logo = context.assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }
+    val white = android.graphics.Bitmap.createBitmap(logo.width, logo.height, android.graphics.Bitmap.Config.ARGB_8888)
+    android.graphics.Canvas(white).drawBitmap(logo, 0f, 0f, android.graphics.Paint().apply {
+        colorFilter = android.graphics.PorterDuffColorFilter(-1, android.graphics.PorterDuff.Mode.SRC_IN)
+    })
+    val icon = Icon.createWithBitmap(white)
     val color = Share.liveColors[Share.liveColor.toInt().coerceIn(0, Share.liveColors.lastIndex)].toInt()
     val capsule = Bundle().apply {
         putInt("notification.live.capsuleStatus", 1)
