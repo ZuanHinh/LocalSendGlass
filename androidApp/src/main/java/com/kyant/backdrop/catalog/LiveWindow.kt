@@ -67,12 +67,15 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
     val notification = Notification.Builder(context, "live")
         .setSmallIcon(icon).setContentTitle(title).setContentText(text).setColor(color)
         .setProgress(100, progress, false).setOnlyAlertOnce(true).addExtras(live)
+        .apply {
+            Live.thumb?.let { setLargeIcon(it) }
+            if (!done) addAction(Notification.Action.Builder(null as Icon?, "Hủy",
+                android.app.PendingIntent.getBroadcast(context, 1,
+                    android.content.Intent(context, CancelReceiver::class.java),
+                    android.app.PendingIntent.FLAG_IMMUTABLE)).build())
+        }
         .build()
     manager.notify(1, notification)
-    manager.createNotificationChannel(NotificationChannel("card", "Thẻ truyền tệp", NotificationManager.IMPORTANCE_LOW))
-    val own = Notification.Builder(context, "card").setSmallIcon(icon).setOnlyAlertOnce(true)
-    card(context, own, Live.name.ifEmpty { text }, progress, sending, done)
-    manager.notify(4, own.build())
 }
 
 // Cap nhat vien theo Share.progress cho den khi truyen xong hoac dung
