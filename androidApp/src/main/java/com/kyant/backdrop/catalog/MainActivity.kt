@@ -81,6 +81,14 @@ abstract class BaseActivity : ComponentActivity() {
             }
             return v.vibrate(android.os.VibrationEffect.createWaveform(times, -1))
         }
+        if (style == 3) {
+            // nghi, rung, nghi, rung... : go don dap dan, roi mot cu "thup" va hai nhip doi
+            val times = longArrayOf(0, 8, 110, 8, 90, 10, 70, 10, 54, 12, 40, 12, 28, 14, 18, 16, 10, 18,
+                110, 70, 90, 16, 120, 10)
+            val levels = intArrayOf(0, 40, 0, 55, 0, 70, 0, 90, 0, 110, 0, 135, 0, 160, 0, 185, 0, 210,
+                0, 255, 0, 120, 0, 60)
+            return v.vibrate(android.os.VibrationEffect.createWaveform(times, levels, -1))
+        }
         val soft = !v.hasAmplitudeControl() && Share.vibStrength < 128f
         val step = if (soft) 7L else if (style == 2) 120L else length / 22
         val count = (length / step).toInt().coerceAtLeast(1)

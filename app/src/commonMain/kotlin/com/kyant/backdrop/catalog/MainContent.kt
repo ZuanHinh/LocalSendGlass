@@ -379,7 +379,7 @@ private fun SettingsSheet(onClose: () -> Unit) {
                         Group(null) { b ->
                             ToggleRow("Rung khi chạm", { Share.vibOn }, { Share.vibOn = it }, b)
                             Line()
-                            NavRow("Kiểu rung: ${Share.vibStyles[Share.vibStyle.toInt()]}") { Share.vibStyle = (Share.vibStyle + 1f) % 3f }
+                            NavRow("Kiểu rung: ${Share.vibStyles[Share.vibStyle.toInt()]}") { Share.vibStyle = (Share.vibStyle + 1f) % 4f }
                             Line()
                             Slide("Độ mạnh", Share.vibStrength, { Share.vibStrength }, { Share.vibStrength = it }, 1f..255f, b)
                             Slide("Thời lượng (ms)", Share.vibLength, { Share.vibLength }, { Share.vibLength = it }, 200f..4000f, b)
