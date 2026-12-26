@@ -58,6 +58,12 @@ object Share {
     var liveColor by mutableStateOf(0f)
     val liveColorNames = listOf("Đen", "Xám", "Tím", "Hồng", "Cam", "Xanh lá", "Xanh dương", "Xanh đồng hồ")
     val liveColors = listOf(0xFF000000, 0xFF5A5A5E, 0xFF7D4CDB, 0xFFE0457B, 0xFFE8701A, 0xFF2E9E4F, 0xFF0088FF, 0xFF3879EF)
+    var accent by mutableStateOf(0xFF0088FF)
+    // Den va trang tuyen khong hien tren vien Huawei nen dung xam
+    val accents = listOf("Xanh dương" to 0xFF0088FF, "Xanh đồng hồ" to 0xFF3879EF, "Xanh đêm" to 0xFF1C2D5A,
+        "Tím" to 0xFF7D4CDB, "Hồng" to 0xFFE0457B, "Cam" to 0xFFE8701A, "Xanh lá" to 0xFF2E9E4F,
+        "Đen" to 0xFF2C2C2E, "Trắng" to 0xFFD1D1D6)
+    var pickAccent: (Long) -> Unit = {}
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

@@ -86,7 +86,7 @@ fun HistoryRow(e: Entry) {
             .padding(10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(Color.Gray.copy(alpha = 0.15f)), Alignment.Center) {
                 if (image != null) Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Image(icon(e.name), null, Modifier.size(30.dp), colorFilter = ColorFilter.tint(Color(0xFF0088FF)))
+                else Image(icon(e.name), null, Modifier.size(30.dp), colorFilter = ColorFilter.tint(Color(com.kyant.backdrop.catalog.Share.accent)))
             }
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                 BasicText(e.name, style = style(0, 16), maxLines = 1, overflow = TextOverflow.Ellipsis)

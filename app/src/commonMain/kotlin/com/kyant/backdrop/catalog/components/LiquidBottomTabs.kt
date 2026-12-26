@@ -86,7 +86,7 @@ fun LiquidBottomTabs(
     fun dark(): Float = if (isLightTheme) darkProgress() else 1f
     fun mix(light: Color, darkColor: Color): Color =
         androidx.compose.ui.graphics.lerp(light, darkColor, dark())
-    fun accentNow(): Color = mix(Color(0xFF0088FF), Color(0xFF45B2FF))
+    fun accentNow(): Color = mix(Color(com.kyant.backdrop.catalog.Share.accent), Color(com.kyant.backdrop.catalog.Share.accent))
     val containerAlpha = DockSettings.containerAlpha
     fun containerNow(): Color {
         if (DockSettings.dockColor.on) {

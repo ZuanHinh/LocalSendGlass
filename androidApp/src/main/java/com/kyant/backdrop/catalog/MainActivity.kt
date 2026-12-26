@@ -132,6 +132,7 @@ abstract class BaseActivity : ComponentActivity() {
             window.decorView.postDelayed({ showLive(applicationContext, "Đang nhận tệp", "anh.jpg", 40) }, 3000)
         }
         Share.liveColor = prefs.getFloat("liveColor", 0f)
+        Share.accent = prefs.getLong("accent", 0xFF0088FF)
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")
@@ -151,6 +152,16 @@ class MainActivity : BaseActivity() {
         Share.pickKind = picker::pick
         Share.send = { net.send(it, picker.items) }
         Share.scan = { net.scan() }
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+        Share.pickAccent = { color ->
+            if (color != Share.accent) android.app.AlertDialog.Builder(this)
+                .setTitle("Đổi màu ứng dụng").setMessage("Khởi động lại app để áp dụng.")
+                .setPositiveButton("Khởi động lại") { _, _ ->
+                    prefs.edit().putLong("accent", color).commit()
+                    startActivity(Intent.makeRestartActivityTask(componentName))
+                    Runtime.getRuntime().exit(0)
+                }.setNegativeButton("Hủy", null).show()
+        }
         Share.clear = { picker.clear() }
         Share.nfc = {
             when {

@@ -177,7 +177,7 @@ fun MainContent() {
                     scaleX = 1f - p * (1f - 48f / 180f)
                     scaleY = scaleX
                 }.size(180.dp).graphicsLayer { rotationZ = angle.value },
-                    colorFilter = ColorFilter.tint(Color(0xFF0088FF)))
+                    colorFilter = ColorFilter.tint(Color(com.kyant.backdrop.catalog.Share.accent)))
                 if (p < 0.99f) Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).graphicsLayer {
                     translationY = (startY + 192.dp).toPx() - p * (startY - endY).toPx()
                     alpha = (1f - p * 1.6f).coerceIn(0f, 1f)
@@ -308,6 +308,21 @@ private fun SettingsSheet(onClose: () -> Unit) {
             when (page) {
                 0 -> {
                     item {
+                        Group("Đổi màu cần khởi động lại app.") { _ ->
+                            Share.accents.chunked(5).forEach { row ->
+                                Row(Modifier.fillMaxWidth().padding(20.dp, 10.dp), Arrangement.spacedBy(16.dp)) {
+                                    row.forEach { (name, value) ->
+                                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(Color(value))
+                                            .clickable(onClickLabel = name) { Share.pickAccent(value) }, Alignment.Center) {
+                                            if (Share.accent == value) BasicText("✓", style = style(2, 18).copy(
+                                                color = if (value == 0xFFD1D1D6) Color.Black else Color.White))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
                         Group("Đổi tên để máy khác dễ nhận ra bạn.") { _ ->
                             BasicTextField(Share.alias, { Share.alias = it }, Modifier.fillMaxWidth().padding(20.dp, 18.dp),
                                 textStyle = style(1, 17), singleLine = true)
@@ -375,8 +390,6 @@ private fun SettingsSheet(onClose: () -> Unit) {
                             NavRow("Thử rung") { Share.vibrate() }
                             Line()
                             NavRow("Xem hiệu ứng chạm") { Share.tap("Thiết bị mẫu") }
-                            Line()
-                            NavRow("Màu đảo: ${Share.liveColorNames[Share.liveColor.toInt()]}") { Share.liveColor = (Share.liveColor + 1f) % Share.liveColors.size }
                             Line()
                             NavRow("Thử đảo Huawei") { Share.liveTest() }
                         }
@@ -479,7 +492,7 @@ private fun NearbyDevices() {
                     Column(Modifier.width(80.dp).clickable(interactionSource = null, indication = null) { Share.send(p) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF37446D)))
+                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(28.dp)).background(Color(com.kyant.backdrop.catalog.Share.accent)))
                         BasicText(p.alias, style = style(1).copy(color = Color(0xFF808080)), maxLines = 1)
                     }
                 }

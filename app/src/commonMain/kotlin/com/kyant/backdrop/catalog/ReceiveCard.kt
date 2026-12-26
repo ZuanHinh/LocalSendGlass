@@ -109,7 +109,7 @@ fun ReceiveCard(onOpen: () -> Unit, onClose: () -> Unit) {
                         style = style(1, 13).copy(color = Color.White))
                 }
                 Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.Gray.copy(alpha = 0.3f))) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(Share.progress.coerceIn(0f, 1f)).background(Color(0xFF0088FF)))
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(Share.progress.coerceIn(0f, 1f)).background(Color(com.kyant.backdrop.catalog.Share.accent)))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (Share.ask != null) {

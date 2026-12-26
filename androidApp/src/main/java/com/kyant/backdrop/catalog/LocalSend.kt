@@ -214,6 +214,8 @@ class LocalSend(private val context: Context) {
                 if (f == null || f.first != q.getQueryParameter("token") || session != q.getQueryParameter("sessionId")) return reply(403)
                 Share.status = "Đang nhận ${f.second}"
                 val before = got
+                if (Share.progress == 0f) Live.start(context, f.second, false)
+                try {
                 save(f.second) { out ->
                     body(object : FilterOutputStream(out) {
                         override fun write(b: ByteArray, off: Int, len: Int) {
@@ -223,7 +225,12 @@ class LocalSend(private val context: Context) {
                         }
                     })
                 }
+                } catch (e: Exception) {
+                    Live.finish(context, false, false)
+                    throw e
+                }
                 if (--left == 0) {
+                    Live.finish(context, true, false)
                     Share.progress = 1f
                     Share.done = true
                     if (Share.lastUri.isNotEmpty()) picture(800) { context.contentResolver.openInputStream(Uri.parse(Share.lastUri))!! }
@@ -318,15 +325,34 @@ class LocalSend(private val context: Context) {
         if (code != 200) { Share.status = "Không gửi được (mã $code)"; return@guard }
         val r = JSONObject(text)
         val tokens = r.getJSONObject("files")
+        var sentBytes = 0L
+        val allBytes = items.sumOf { it.size }.coerceAtLeast(1L)
+        Share.progress = 0f
+        Live.start(context, items.first().name, true)
         for (id in tokens.keys()) {
             val f = items[id.toInt()]
             Share.status = "Đang gửi ${f.name}"
             val c = open(p, "upload?sessionId=${r.getString("sessionId")}&fileId=$id&token=${tokens.getString(id)}")
             c.setFixedLengthStreamingMode(f.size)
-            c.outputStream.use { out -> f.open().use { it.copyTo(out) } }
-            if (c.responseCode != 200) throw IOException("mã ${c.responseCode}")
+            try {
+                c.outputStream.use { out -> f.open().use { input ->
+                    val buffer = ByteArray(65536)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        out.write(buffer, 0, n)
+                        sentBytes += n
+                        Share.progress = sentBytes.toFloat() / allBytes
+                    }
+                } }
+            } catch (e: Exception) {
+                Live.finish(context, false, true)
+                throw e
+            }
+            if (c.responseCode != 200) { Live.finish(context, false, true); throw IOException("mã ${c.responseCode}") }
             record("S", f.name.substringAfterLast('/'), f.size, p.alias, f.open)
         }
+        Live.finish(context, true, true)
         Share.status = "Đã gửi xong"
     } } }
 

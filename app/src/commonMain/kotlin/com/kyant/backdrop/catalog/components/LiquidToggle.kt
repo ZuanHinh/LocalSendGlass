@@ -53,8 +53,8 @@ fun LiquidToggle(
 ) {
     val isLightTheme = !isSystemInDarkTheme()
     val accentColor =
-        if (isLightTheme) Color(0xFF34C759)
-        else Color(0xFF30D158)
+        if (isLightTheme) Color(com.kyant.backdrop.catalog.Share.accent)
+        else Color(com.kyant.backdrop.catalog.Share.accent)
     val trackColor =
         if (isLightTheme) Color(0xFF787878).copy(0.2f)
         else Color(0xFF787880).copy(0.36f)

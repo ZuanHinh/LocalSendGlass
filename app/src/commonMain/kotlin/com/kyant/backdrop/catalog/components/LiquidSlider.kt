@@ -56,8 +56,8 @@ fun LiquidSlider(
 ) {
     val isLightTheme = !isSystemInDarkTheme()
     val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
-        else Color(0xFF0091FF)
+        if (isLightTheme) Color(com.kyant.backdrop.catalog.Share.accent)
+        else Color(com.kyant.backdrop.catalog.Share.accent)
     val trackColor =
         if (isLightTheme) Color(0xFF787878).copy(0.2f)
         else Color(0xFF787880).copy(0.36f)
