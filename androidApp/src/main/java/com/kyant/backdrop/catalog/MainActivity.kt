@@ -186,12 +186,14 @@ class MainActivity : BaseActivity() {
         Share.send = { net.send(it, picker.items) }
         Share.scan = { net.scan() }
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+        applyIcon(Share.accent)
         Share.pickAccent = { color ->
             if (color != Share.accent) android.app.AlertDialog.Builder(this)
                 .setTitle("Đổi màu ứng dụng").setMessage("Khởi động lại app để áp dụng.")
                 .setPositiveButton("Khởi động lại") { _, _ ->
                     prefs.edit().putLong("accent", color).commit()
-                    startActivity(Intent.makeRestartActivityTask(componentName))
+                    applyIcon(color)
+                    startActivity(Intent.makeRestartActivityTask(ComponentName(this, MainActivity::class.java)))
                     Runtime.getRuntime().exit(0)
                 }.setNegativeButton("Hủy", null).show()
         }
@@ -227,6 +229,16 @@ class MainActivity : BaseActivity() {
         val link = Ndef.get(tag)?.cachedNdefMessage?.records?.firstOrNull()?.toUri()
         if (link?.scheme == "lsglass") runOnUiThread { net.pull(link) }
         else Share.status = "Máy kia chưa bấm Chạm NFC, hãy thử lại"
+    }
+
+    private fun applyIcon(color: Long) {
+        val chosen = Share.accents.indexOfFirst { it.second == color }.coerceAtLeast(0)
+        // Bat cai moi truoc de luc nao cung con mot bieu tuong
+        for (i in listOf(chosen) + (Share.accents.indices - chosen)) packageManager.setComponentEnabledSetting(
+            ComponentName(packageName, "com.kyant.backdrop.catalog.Icon$i"),
+            if (i == chosen) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            android.content.pm.PackageManager.DONT_KILL_APP)
     }
 
     override fun onNewIntent(intent: Intent) {

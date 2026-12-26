@@ -1,0 +1,11 @@
+<resources>
+    <color name="ls_bg0">#0088FF</color>
+    <color name="ls_bg1">#3879EF</color>
+    <color name="ls_bg2">#1C2D5A</color>
+    <color name="ls_bg3">#7D4CDB</color>
+    <color name="ls_bg4">#E0457B</color>
+    <color name="ls_bg5">#E8701A</color>
+    <color name="ls_bg6">#2E9E4F</color>
+    <color name="ls_bg7">#2C2C2E</color>
+    <color name="ls_bg8">#D1D1D6</color>
+</resources>
