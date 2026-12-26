@@ -132,9 +132,9 @@ abstract class BaseActivity : ComponentActivity() {
             keepAlive(app, true)
             kotlin.concurrent.thread {
                 Thread.sleep(3000) // kip vuot ra man hinh chinh
-                for (i in 0..25) {
-                    showLive(app, "Đang nhận tệp", "anh.jpg", i * 4, angle = i * 45f % 360f, first = i == 0)
-                    if (i < 25) Thread.sleep(400)
+                for (i in 0..100) {
+                    showLive(app, "Đang nhận tệp", "anh.jpg", i, angle = i * 45f % 360f, first = i == 0)
+                    if (i < 100) Thread.sleep(250)
                 }
                 showLive(app, "Đã nhận", "anh.jpg", 100, done = true, first = false)
                 Thread.sleep(3000)
