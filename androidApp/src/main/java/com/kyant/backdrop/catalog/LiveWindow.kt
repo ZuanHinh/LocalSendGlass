@@ -66,16 +66,24 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
     }
     val notification = Notification.Builder(context, "live")
         .setSmallIcon(icon).setContentTitle(title).setContentText(text).setColor(color)
-        .setProgress(100, progress, false).setOnlyAlertOnce(true).addExtras(live).build()
+        .setProgress(100, progress, false).setOnlyAlertOnce(true).addExtras(live)
+        .apply { card(context, this, Live.name.ifEmpty { text }, progress, sending, done) }.build()
     manager.notify(1, notification)
 }
 
 // Cap nhat vien theo Share.progress cho den khi truyen xong hoac dung
 object Live {
     @Volatile private var run = 0
+    @Volatile var cancelled = false
+    var name = ""
+    var peer = ""
+    var total = 0L
+    var thumb: Bitmap? = null
     @Volatile var busy = false
 
     fun start(context: Context, name: String, sending: Boolean) {
+        this.name = name
+        cancelled = false
         val mine = ++run
         busy = true
         keepAlive(context, true)
@@ -107,6 +115,8 @@ object Live {
             val mine = run
             showLive(context, if (sending) "Đã gửi" else "Đã nhận", "Hoàn tất", 100, sending, done = true, first = false)
             Thread.sleep(4000)
+            // Giu lai the Hoan tat co nut Mo
+            if (run == mine) keepCard(context, sending)
             if (run == mine) {
                 manager.cancel(1)
                 keepAlive(context, false)
@@ -122,4 +132,91 @@ fun showReceived(context: Context, name: String) {
     manager.cancel(1)
     manager.notify(2, Notification.Builder(context, "live").setSmallIcon(Icon.createWithBitmap(tick()))
         .setContentTitle("Đã nhận tệp").setContentText(name).setColor(Share.accent.toInt()).setAutoCancel(true).build())
+}
+
+private fun rounded(source: Bitmap?, context: Context): Bitmap {
+    val out = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Share.accent.toInt() }
+    val box = android.graphics.RectF(0f, 0f, 144f, 144f)
+    canvas.drawRoundRect(box, 36f, 36f, paint)
+    if (source != null) {
+        paint.xfermode = android.graphics.PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        val side = minOf(source.width, source.height)
+        val from = android.graphics.Rect((source.width - side) / 2, (source.height - side) / 2,
+            (source.width + side) / 2, (source.height + side) / 2)
+        canvas.drawBitmap(source, from, box, paint)
+    } else canvas.drawBitmap(spinning(context, 0f), null, android.graphics.RectF(28f, 28f, 116f, 116f), null)
+    return out
+}
+
+private fun bar(progress: Int): Bitmap {
+    val out = Bitmap.createBitmap(600, 14, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55888888 }
+    canvas.drawRoundRect(0f, 0f, 600f, 14f, 7f, 7f, paint)
+    paint.color = Share.accent.toInt()
+    if (progress > 0) canvas.drawRoundRect(0f, 0f, maxOf(14f, progress * 6f), 14f, 7f, 7f, paint)
+    return out
+}
+
+private fun button(done: Boolean): Bitmap {
+    val out = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (done) Share.accent.toInt() else 0x44888888 }
+    canvas.drawCircle(60f, 60f, 60f, paint)
+    paint.color = if (done) -1 else 0xFF8E8E93.toInt()
+    paint.strokeWidth = 10f
+    paint.strokeCap = Paint.Cap.ROUND
+    if (done) { // mui ten mo tep
+        canvas.drawLine(44f, 76f, 76f, 44f, paint)
+        canvas.drawLine(52f, 44f, 76f, 44f, paint)
+        canvas.drawLine(76f, 44f, 76f, 68f, paint)
+    } else {
+        canvas.drawLine(44f, 44f, 76f, 76f, paint)
+        canvas.drawLine(76f, 44f, 44f, 76f, paint)
+    }
+    return out
+}
+
+private fun card(context: Context, builder: Notification.Builder, name: String, progress: Int, sending: Boolean, done: Boolean) {
+    fun mb(v: Long) = "%.1f".format(v / 1048576f)
+    val who = if (Live.peer.isEmpty()) "" else (if (sending) "Đến " else "Từ ") + Live.peer + " · "
+    val amount = if (Live.total <= 0) "$progress%" else if (done) "${mb(Live.total)} MB"
+        else "$progress% · ${mb(Live.total * progress / 100)}/${mb(Live.total)} MB"
+    val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+    val action = if (!done) android.app.PendingIntent.getBroadcast(context, 1,
+            android.content.Intent(context, CancelReceiver::class.java), flags)
+        else if (!sending && Share.lastUri.isNotEmpty()) {
+            val uri = android.net.Uri.parse(Share.lastUri)
+            android.app.PendingIntent.getActivity(context, 2, android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .setDataAndType(uri, context.contentResolver.getType(uri))
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), flags)
+        } else null
+    fun view(big: Boolean) = android.widget.RemoteViews(context.packageName, R.layout.transfer_card).apply {
+        setImageViewBitmap(R.id.thumb, rounded(Live.thumb, context))
+        setTextViewText(R.id.name, name)
+        setTextViewText(R.id.sub, who + amount)
+        setImageViewBitmap(R.id.bar, bar(progress))
+        setViewVisibility(R.id.bar, if (big && !done) android.view.View.VISIBLE else android.view.View.GONE)
+        setImageViewBitmap(R.id.button, button(done))
+        setViewVisibility(R.id.button, if (action != null) android.view.View.VISIBLE else android.view.View.GONE)
+        if (action != null) setOnClickPendingIntent(R.id.button, action)
+    }
+    builder.setCustomContentView(view(false)).setCustomBigContentView(view(true))
+    if (Build.VERSION.SDK_INT >= 31) builder.setStyle(Notification.DecoratedCustomViewStyle())
+}
+
+private fun keepCard(context: Context, sending: Boolean) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    val builder = Notification.Builder(context, "live").setSmallIcon(Icon.createWithBitmap(tick()))
+        .setOnlyAlertOnce(true).setAutoCancel(true)
+    card(context, builder, Live.name, 100, sending, true)
+    manager.notify(2, builder.build())
+}
+
+class CancelReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        Live.cancelled = true
+    }
 }

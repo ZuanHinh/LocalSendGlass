@@ -3,6 +3,7 @@ package com.kyant.backdrop.catalog
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import android.net.wifi.WifiManager
 import android.os.Build
@@ -215,11 +216,12 @@ class LocalSend(private val context: Context) {
                 if (f == null || f.first != q.getQueryParameter("token") || session != q.getQueryParameter("sessionId")) return reply(403)
                 Share.status = "Đang nhận ${f.second}"
                 val before = got
-                if (Share.progress == 0f) Live.start(context, f.second, false)
+                if (Share.progress == 0f) run { Live.peer = sender; Live.total = total; Live.thumb = Share.preview?.asAndroidBitmap(); Live.start(context, f.second, false) }
                 try {
                 save(f.second) { out ->
                     body(object : FilterOutputStream(out) {
                         override fun write(b: ByteArray, off: Int, len: Int) {
+                            if (Live.cancelled) throw IOException("Đã hủy")
                             out.write(b, off, len)
                             got += len
                             Share.progress = got.toFloat() / maxOf(total, 1L)
@@ -329,6 +331,7 @@ class LocalSend(private val context: Context) {
         var sentBytes = 0L
         val allBytes = items.sumOf { it.size }.coerceAtLeast(1L)
         Share.progress = 0f
+        Live.peer = p.alias; Live.total = allBytes; Live.thumb = picture(96, items.first().open)
         Live.start(context, items.first().name, true)
         for (id in tokens.keys()) {
             val f = items[id.toInt()]
@@ -341,6 +344,7 @@ class LocalSend(private val context: Context) {
                     while (true) {
                         val n = input.read(buffer)
                         if (n < 0) break
+                        if (Live.cancelled) throw IOException("Đã hủy")
                         out.write(buffer, 0, n)
                         sentBytes += n
                         Share.progress = sentBytes.toFloat() / allBytes

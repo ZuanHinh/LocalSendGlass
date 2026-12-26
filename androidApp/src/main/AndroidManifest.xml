@@ -66,6 +66,7 @@
             <meta-data android:name="android.nfc.action.TECH_DISCOVERED" android:resource="@xml/nfc_tech" />
         </activity>
         <service android:name=".KeepService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <receiver android:name=".CancelReceiver" android:exported="false" />
     </application>
 
 </manifest>
