@@ -73,9 +73,11 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
 // Cap nhat vien theo Share.progress cho den khi truyen xong hoac dung
 object Live {
     @Volatile private var run = 0
+    @Volatile var busy = false
 
     fun start(context: Context, name: String, sending: Boolean) {
         val mine = ++run
+        busy = true
         keepAlive(context, true)
         kotlin.concurrent.thread {
             var angle = 0f
@@ -94,6 +96,7 @@ object Live {
 
     fun finish(context: Context, ok: Boolean, sending: Boolean) {
         run++
+        busy = false
         val manager = context.getSystemService(NotificationManager::class.java)
         kotlin.concurrent.thread {
             Thread.sleep(450)

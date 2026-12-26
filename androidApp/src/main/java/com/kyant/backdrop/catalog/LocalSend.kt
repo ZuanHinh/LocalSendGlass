@@ -64,6 +64,7 @@ class LocalSend(private val context: Context) {
         .put("port", PORT).put("protocol", "https").put("download", false)
 
     fun start() = guard {
+        if (server?.isClosed == false) return@guard
         lock.acquire()
         val tls = SSLContext.getInstance("TLS").apply {
             init(KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, null) }.keyManagers, null, null)
