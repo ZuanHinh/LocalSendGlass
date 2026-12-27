@@ -34,7 +34,10 @@ class NfcOpenActivity : BaseActivity() {
         }
         if (!demo) net.start()
         setContent { TapEffect { ReceiveCard({ open() }, { leave() }) } }
-        if (demo) showDemo() else net.pull(link!!)
+        if (demo) {
+            showDemo()
+            Share.tap("Thiết bị mẫu")
+        } else net.pull(link!!)
     }
 
     // Xem thu de chinh kinh, khong truyen tep

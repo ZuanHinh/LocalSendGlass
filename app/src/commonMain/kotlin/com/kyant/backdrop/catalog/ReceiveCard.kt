@@ -25,6 +25,7 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -37,6 +38,7 @@ object PopupGlass {
     var lensAmount by mutableFloatStateOf(32f)
     var corner by mutableFloatStateOf(40f)
     var preview by mutableFloatStateOf(35f)
+    var delayMs by mutableFloatStateOf(900f)
 }
 
 // Hat li ti bay ngau nhien kieu spoiler
@@ -61,7 +63,12 @@ fun ReceiveCard(onOpen: () -> Unit, onClose: () -> Unit) {
     val layer = rememberLayerBackdrop()
     val scope = rememberCoroutineScope()
     val slide = remember { Animatable(1f) }
-    LaunchedEffect(Unit) { slide.animateTo(0f, spring(0.85f, 320f)) }
+    LaunchedEffect(Unit) {
+        // Cho hieu ung cham bat dau (toi da 3 giay), roi moi doi va hien the
+        kotlinx.coroutines.withTimeoutOrNull(3000L) { snapshotFlow { Share.tapId }.first { it > 0 } }
+        kotlinx.coroutines.delay(PopupGlass.delayMs.toLong())
+        slide.animateTo(0f, spring(0.85f, 320f))
+    }
     fun close() {
         scope.launch {
             slide.animateTo(1f, tween(280, easing = FastOutLinearInEasing))
@@ -78,7 +85,7 @@ fun ReceiveCard(onOpen: () -> Unit, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - slide.value).coerceIn(0f, 1f) }
             .background(Color.Black.copy(alpha = 0.3f))
-            .pointerInput(Unit) { detectTapGestures { if (Share.ask != null) Share.answer(false); close() } })
+            .pointerInput(Unit) { detectTapGestures { if (slide.value < 0.5f) { if (Share.ask != null) Share.answer(false); close() } } })
         Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(10.dp).fillMaxWidth()
             .graphicsLayer { translationY = slide.value * (size.height + 80.dp.toPx()) }
             .clip(RoundedCornerShape(corner))
