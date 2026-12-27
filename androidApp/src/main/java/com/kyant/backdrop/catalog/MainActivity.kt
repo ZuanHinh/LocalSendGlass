@@ -174,6 +174,7 @@ abstract class BaseActivity : ComponentActivity() {
         }
         Share.liveColor = prefs.getFloat("liveColor", 0f)
         Share.accent = prefs.getLong("accent", 0xFF0088FF)
+        Share.notices = assets.open("notices.txt").bufferedReader().use { it.readText() }
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")

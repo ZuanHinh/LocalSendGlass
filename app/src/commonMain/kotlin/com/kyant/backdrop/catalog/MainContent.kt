@@ -299,7 +299,7 @@ private fun Sheet(title: String, onClose: (() -> Unit)?, modifier: Modifier, onB
 @Composable
 private fun SettingsSheet(onClose: () -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
-    val titles = listOf("Cài đặt", "Màn hình chính", "Chữ và nút", "Rung và hiệu ứng")
+    val titles = listOf("Cài đặt", "Màn hình chính", "Chữ và nút", "Rung và hiệu ứng", "Giấy phép mã nguồn mở")
     BackHandler(page != 0) { page = 0 }
     androidx.compose.runtime.key(page) {
         Sheet(titles[page], onClose, Modifier.fillMaxWidth().fillMaxHeight(0.92f)
@@ -342,6 +342,8 @@ private fun SettingsSheet(onClose: () -> Unit) {
                             NavRow(titles[2]) { page = 2 }
                             Line()
                             NavRow(titles[3]) { page = 3 }
+                            Line()
+                            NavRow(titles[4]) { page = 4 }
                         }
                     }
                 }
@@ -374,6 +376,7 @@ private fun SettingsSheet(onClose: () -> Unit) {
                         }
                     }
                 }
+                4 -> items(Share.notices.split("\n\n")) { BasicText(it, style = style(1, 13)) }
                 else -> {
                     item {
                         Group(null) { b ->

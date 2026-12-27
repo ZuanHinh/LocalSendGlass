@@ -64,6 +64,7 @@ object Share {
         "Tím" to 0xFF7D4CDB, "Hồng" to 0xFFE0457B, "Cam" to 0xFFE8701A, "Xanh lá" to 0xFF2E9E4F,
         "Đen" to 0xFF2C2C2E, "Trắng" to 0xFFD1D1D6)
     var pickAccent: (Long) -> Unit = {}
+    var notices = ""
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

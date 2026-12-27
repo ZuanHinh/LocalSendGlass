@@ -1,27 +1,24 @@
-# Liquid Glass (Backdrop)
+# LocalSend Glass
 
-![frontPhoto](artworks/banner.jpg)
+Gửi và nhận tệp giữa các máy trong cùng mạng Wi-Fi, giao diện Liquid Glass, viết bằng Jetpack Compose.
+Tương thích với giao thức LocalSend. Đây là ứng dụng không chính thức.
 
-A customizable Liquid Glass effect library for Compose Multiplatform.
+## Tính năng
 
-## Docs
+- Gửi tệp, ảnh, video, văn bản, thư mục và ứng dụng
+- Chạm NFC giữa hai máy cài app để gửi
+- Thẻ nhận tệp dạng pop-up, xem trước ảnh và video
+- Tiến trình trên Live View (HarmonyOS 4) và thông báo
+- Lịch sử gửi, nhận; tùy chỉnh màu, chữ, rung và kính
 
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.kyant0/backdrop)](https://central.sonatype.com/artifact/io.github.kyant0/backdrop)
+## Tải về
 
-[Documentation](https://kyant.gitbook.io/backdrop)
+Lấy APK mới nhất ở mục [Releases](../../releases). Cần Android 6 trở lên, một số hiệu ứng cần Android 12 hoặc 13.
 
-## Components
+## Lưu ý
 
-The library does not include any high-level components; you will need to create your own.
-Below are some example components:
+Chỉ dùng trên mạng Wi-Fi bạn tin cậy.
 
-- [LiquidButton](/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidButton.kt)
-- [LiquidToggle](/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidToggle.kt)
-- [LiquidSlider](/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidSlider.kt)
-- [LiquidBottomTabs](/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidBottomTabs.kt)
+## Giấy phép
 
-## Demo
-
-- [Backdrop Catalog](./androidApp/release/androidApp-release.apk)
-
-![Screenshots of Backdrop Catalog](artworks/catalog_app.jpg)
+Xem [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) và thư mục [licenses](licenses).
