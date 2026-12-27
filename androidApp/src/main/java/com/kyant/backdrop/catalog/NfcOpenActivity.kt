@@ -40,6 +40,10 @@ class NfcOpenActivity : BaseActivity() {
             holding = true
             net.start()
         }
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
         setContent { TapEffect { ReceiveCard({ open() }, { leave() }) } }
         if (demo) {
             showDemo()
