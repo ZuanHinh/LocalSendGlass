@@ -68,7 +68,7 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
             .append(if (Live.peer.isEmpty()) "" else " · " + Live.peer)).setColor(color)
         .setOnlyAlertOnce(true).addExtras(live)
         .apply {
-            setLargeIcon(Live.thumb ?: rounded(null, context))
+            Live.thumb?.let { setLargeIcon(it) }
             if (!done) addAction(Notification.Action.Builder(Icon.createWithBitmap(closeIcon(context)), "Hủy",
                 android.app.PendingIntent.getBroadcast(context, 1,
                     android.content.Intent(context, CancelReceiver::class.java),
