@@ -86,6 +86,8 @@ class LocalSend(private val context: Context) {
         scan()
     }
 
+    fun running() = server?.isClosed == false
+
     fun stop() {
         server?.close(); udp?.close()
         if (lock.isHeld) lock.release()

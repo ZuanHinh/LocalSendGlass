@@ -333,6 +333,8 @@ private fun SettingsSheet(onClose: () -> Unit) {
                             ToggleRow("Lưu nhanh", { Share.quickSave }, { Share.quickSave = it }, b)
                             Line()
                             ToggleRow("Mã một lần (NFC)", { Share.nfcCode }, { Share.nfcCode = it }, b)
+                            Line()
+                            ToggleRow("Nhận tệp dưới nền", { Share.bgReceive }, { Share.setBackground(it) }, b)
                         }
                     }
                     item {

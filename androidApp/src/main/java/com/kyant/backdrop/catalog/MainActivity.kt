@@ -194,6 +194,16 @@ class MainActivity : BaseActivity() {
         Share.pickKind = picker::pick
         Share.send = { net.send(it, picker.items) }
         Share.scan = { net.scan() }
+        Share.setBackground = { on ->
+            if (on && !android.provider.Settings.canDrawOverlays(this)) {
+                Share.status = "Bật quyền vẽ trên ứng dụng khác rồi bật lại công tắc"
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            } else {
+                Share.bgReceive = on
+                prefs.edit().putBoolean("bgReceive", on).commit()
+                RecvService.apply(this)
+            }
+        }
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         applyIcon(Share.accent)
         Share.pickAccent = { color ->
@@ -269,13 +279,19 @@ class MainActivity : BaseActivity() {
     override fun onStart() {
         super.onStart()
         load()
+        RecvService.hold()
+        Share.bgReceive = RecvService.enabled(this)
+        RecvService.apply(this)
         net.start()
         net.watch()
     }
 
     override fun onStop() {
         super.onStop()
-        if (!Live.busy) net.stop()
+        if (!Live.busy) {
+            net.stop()
+            RecvService.release()
+        } else RecvService.release()
         NfcShare.until = 0
     }
 

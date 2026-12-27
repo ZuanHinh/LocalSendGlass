@@ -17,27 +17,45 @@ class NfcOpenActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val demo = intent.getBooleanExtra("demo", false)
-        val link = if (demo) null else find()
-        if (!demo && link?.scheme != "lsglass") return finish()
+        val incoming = intent.getBooleanExtra("incoming", false)
+        val link = if (demo || incoming) null else find()
+        if (!demo && !incoming && link?.scheme != "lsglass") return finish()
         load()
-        Share.preview = null
-        Share.received = null
-        Share.progress = 0f
-        Share.done = false
-        Share.isVideo = false
-        Share.lastUri = ""
-        Share.status = ""
-        Share.ask = null
+        if (!incoming) {
+            Share.preview = null
+            Share.received = null
+            Share.progress = 0f
+            Share.done = false
+            Share.isVideo = false
+            Share.lastUri = ""
+            Share.status = ""
+            Share.ask = null
+        }
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             window.attributes = window.attributes.apply { blurBehindRadius = PopupGlass.behind.toInt().coerceIn(0, 150) }
         }
-        if (!demo) net.start()
+        if (link != null) {
+            RecvService.hold()
+            holding = true
+            net.start()
+        }
         setContent { TapEffect { ReceiveCard({ open() }, { leave() }) } }
         if (demo) {
             showDemo()
             Share.tap("Thiết bị mẫu")
-        } else net.pull(link!!)
+        } else if (incoming) Share.tap("")
+        else net.pull(link!!)
+    }
+
+    private var holding = false
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (holding) {
+            net.stop()
+            RecvService.release()
+        }
     }
 
     // Xem thu de chinh kinh, khong truyen tep

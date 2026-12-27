@@ -65,6 +65,8 @@ object Share {
         "Đen" to 0xFF2C2C2E, "Trắng" to 0xFFD1D1D6)
     var pickAccent: (Long) -> Unit = {}
     var notices = ""
+    var bgReceive by mutableStateOf(false)
+    var setBackground: (Boolean) -> Unit = {}
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}
