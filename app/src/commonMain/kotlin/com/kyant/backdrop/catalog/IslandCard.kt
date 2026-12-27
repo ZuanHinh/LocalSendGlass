@@ -56,14 +56,21 @@ fun IslandCard(afterEffect: Boolean, onOpen: () -> Unit, onClose: () -> Unit) {
     }) {
         if (!shown) return@BoxWithConstraints
         val screen = constraints.maxWidth.toFloat()
-        val notch = Notch.rect.takeIf { it.width > 0f } ?: with(density) {
+        val found = Notch.rect.takeIf { it.width > 0f } ?: with(density) {
             Rect(screen / 2 - 45.dp.toPx(), 8.dp.toPx(), screen / 2 + 45.dp.toPx(), 36.dp.toPx())
+        }
+        val notch = with(density) {
+            val cx = found.center.x + (PopupGlass.islandX - 100f).dp.toPx()
+            val y = found.top + (PopupGlass.islandY - 100f).dp.toPx()
+            val w = found.width * PopupGlass.islandW.coerceAtLeast(20f) / 100f
+            val h = found.height * PopupGlass.islandH.coerceAtLeast(20f) / 100f
+            Rect(cx - w / 2, y, cx + w / 2, y + h)
         }
         val margin = with(density) { 8.dp.toPx() }
         fun mix(a: Float, b: Float) = a + (b - a) * open.value
         val width = mix(notch.width, screen - 2 * margin)
         val center = mix(notch.center.x, screen / 2)
-        val top = mix(notch.top, margin).coerceAtLeast(0f)
+        val top = mix(notch.top, if (found.top <= margin) 0f else margin).coerceAtLeast(0f)
         val corner = mix(notch.height / 2, with(density) { 44.dp.toPx() }).coerceAtLeast(0f)
         // Vien den tuyen: cao va rong dan tu lo camera
         Box(Modifier.layout { measurable, c ->

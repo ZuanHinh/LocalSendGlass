@@ -9,6 +9,10 @@ class Tune(val name: String, val label: String, val get: () -> Float, val set: (
 }
 
 val tunes = listOf(
+    Tune("popupislandX", "Đảo: lệch ngang (100 = giữa)", { PopupGlass.islandX }, { PopupGlass.islandX = it }, 200f),
+    Tune("popupislandY", "Đảo: lệch dọc (100 = gốc)", { PopupGlass.islandY }, { PopupGlass.islandY = it }, 200f),
+    Tune("popupislandW", "Đảo: chiều rộng (%)", { PopupGlass.islandW }, { PopupGlass.islandW = it }, 200f),
+    Tune("popupislandH", "Đảo: chiều cao (%)", { PopupGlass.islandH }, { PopupGlass.islandH = it }, 200f),
     Tune("popupdelay", "Đợi trước khi hiện thẻ (ms)", { PopupGlass.delayMs }, { PopupGlass.delayMs = it }, 3000f),
     Tune("sheetblur", "Độ mờ thanh tiêu đề", { SheetBar.blur }, { SheetBar.blur = it }, 60f),
     Tune("sheettint", "Độ đục khi cuộn (%)", { SheetBar.tint }, { SheetBar.tint = it }, 100f),
