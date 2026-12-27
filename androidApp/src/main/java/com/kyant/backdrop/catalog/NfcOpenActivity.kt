@@ -42,7 +42,7 @@ class NfcOpenActivity : BaseActivity() {
         }
         window.decorView.setOnApplyWindowInsetsListener { view, insets ->
             if (android.os.Build.VERSION.SDK_INT >= 28) insets.displayCutout?.boundingRects
-                ?.firstOrNull { it.top < view.height / 4 }
+                ?.firstOrNull { it.top < view.resources.displayMetrics.heightPixels / 4 }
                 ?.let { Notch.rect = androidx.compose.ui.geometry.Rect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
             view.onApplyWindowInsets(insets)
         }
