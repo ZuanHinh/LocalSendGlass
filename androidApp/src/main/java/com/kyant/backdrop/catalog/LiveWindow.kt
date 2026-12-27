@@ -251,9 +251,9 @@ private fun closeIcon(context: Context): Bitmap {
 }
 
 private fun textBar(progress: Int, color: Int): CharSequence {
-    val cells = 20
+    val cells = 18
     val filled = (progress * cells / 100).coerceIn(0, cells)
-    val text = android.text.SpannableString("━".repeat(cells) + "  " + progress + "%")
+    val text = android.text.SpannableString("▅".repeat(cells) + "  " + progress + "%")
     text.setSpan(android.text.style.ForegroundColorSpan(color), 0, filled, 0)
     text.setSpan(android.text.style.ForegroundColorSpan(0xFFD1D1D6.toInt()), filled, cells, 0)
     return text
