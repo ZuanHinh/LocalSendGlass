@@ -31,10 +31,6 @@ class NfcOpenActivity : BaseActivity() {
             Share.status = ""
             Share.ask = null
         }
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            window.attributes = window.attributes.apply { blurBehindRadius = PopupGlass.behind.toInt().coerceIn(0, 150) }
-        }
         if (link != null) {
             RecvService.hold()
             holding = true
@@ -44,12 +40,17 @@ class NfcOpenActivity : BaseActivity() {
             systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
         }
-        setContent { TapEffect { ReceiveCard({ open() }, { leave() }) } }
+        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
+            if (android.os.Build.VERSION.SDK_INT >= 28) insets.displayCutout?.boundingRects
+                ?.firstOrNull { it.top < view.height / 4 }
+                ?.let { Notch.rect = androidx.compose.ui.geometry.Rect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
+            view.onApplyWindowInsets(insets)
+        }
+        setContent { TapEffect { IslandCard(!incoming, { open() }, { leave() }) } }
         if (demo) {
             showDemo()
             Share.tap("Thiết bị mẫu")
-        } else if (incoming) Share.tap("")
-        else net.pull(link!!)
+        } else if (!incoming) net.pull(link!!)
     }
 
     private var holding = false

@@ -43,7 +43,7 @@ object PopupGlass {
 
 // Hat li ti bay ngau nhien kieu spoiler
 @Composable
-private fun Particles(modifier: Modifier) {
+fun Particles(modifier: Modifier) {
     val dots = remember { List(450) { FloatArray(5) { Random.nextFloat() } } }
     var time by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) { while (true) withFrameNanos { time = (it % 100_000_000_000L) / 1e9f } }
