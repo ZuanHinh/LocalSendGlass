@@ -49,7 +49,7 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
         putParcelable("notification.live.capsuleIcon", icon)
         putInt("notification.live.capsuleBgColor", color)
         putString("notification.live.capsuleTitle", short)
-        putString("notification.live.capsuleContent", title)
+        putString("notification.live.capsuleContent", Live.heading(sending, done))
     }
     val feature = Bundle().apply {
         putInt("notification.live.feature.indicatorType", 1)
@@ -60,11 +60,12 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
         putInt("notification.live.operation", if (first) 0 else 1)
         putString("notification.live.event", "DELIVERY")
         putInt("notification.live.type", 1)
-        putCharSequence("notification.live.titleOverlay", title)
+        putCharSequence("notification.live.titleOverlay", Live.heading(sending, done))
         putBundle("notification.live.capsule", capsule)
     }
     val notification = Notification.Builder(context, "live")
-        .setSmallIcon(icon).setContentTitle(title).setContentText(textBar(progress, color)).setColor(color)
+        .setSmallIcon(icon).setContentTitle(Live.heading(sending, done)).setContentText(android.text.SpannableStringBuilder(textBar(progress, color))
+            .append(if (Live.peer.isEmpty()) "" else " · " + Live.peer)).setColor(color)
         .setOnlyAlertOnce(true).addExtras(live)
         .apply {
             Live.thumb?.let { setLargeIcon(it) }
@@ -81,6 +82,21 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
 object Live {
     @Volatile private var run = 0
     @Volatile var cancelled = false
+    var count = 1
+    val kinds = mutableSetOf<String>()
+
+    fun addKind(file: String) {
+        kinds.add(if (isImage(file)) "ảnh" else if (isVideo(file)) "video" else "tệp")
+    }
+
+    // Vi du: Đang nhận 3 ảnh · 12,4 MB
+    fun heading(sending: Boolean, done: Boolean): String {
+        val verb = (if (done) "Đã " else "Đang ") + (if (sending) "gửi " else "nhận ")
+        val number = if (count > 1) "$count " else ""
+        val size = if (total <= 0) "" else if (total < 1048576) " · ${maxOf(1L, total / 1024)} KB"
+            else " · %.1f MB".format(total / 1048576f)
+        return verb + number + (kinds.singleOrNull() ?: "tệp") + size
+    }
     var name = ""
     var peer = ""
     var total = 0L
@@ -251,7 +267,7 @@ private fun closeIcon(context: Context): Bitmap {
 }
 
 private fun textBar(progress: Int, color: Int): CharSequence {
-    val cells = 18
+    val cells = 10
     val filled = (progress * cells / 100).coerceIn(0, cells)
     val text = android.text.SpannableString("▅".repeat(cells) + "  " + progress + "%")
     text.setSpan(android.text.style.ForegroundColorSpan(color), 0, filled, 0)

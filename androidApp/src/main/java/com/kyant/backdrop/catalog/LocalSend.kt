@@ -178,9 +178,11 @@ class LocalSend(private val context: Context) {
                 val from = j.getJSONObject("info").optString("alias", ip)
                 sender = from
                 total = 0; got = 0; left = list.length()
+                Live.count = list.length(); Live.kinds.clear()
                 Share.progress = 0f; Share.done = false; Share.isVideo = false; Share.received = null; Share.preview = null
                 for (id in list.keys()) list.getJSONObject(id).let { f ->
                     total += f.optLong("size")
+                    Live.addKind(f.optString("fileName"))
                     if (Share.preview == null && f.optString("fileType").startsWith("video")) Share.isVideo = true
                     if (Share.preview == null) f.optString("preview").takeIf { it.length in 1..20000 }?.let { Share.preview = fromBase64(it) }
                 }
@@ -331,7 +333,7 @@ class LocalSend(private val context: Context) {
         var sentBytes = 0L
         val allBytes = items.sumOf { it.size }.coerceAtLeast(1L)
         Share.progress = 0f
-        Live.peer = p.alias; Live.total = allBytes; Live.thumb = picture(96, items.first().open)
+        Live.peer = p.alias; Live.total = allBytes; Live.count = items.size; Live.kinds.clear(); items.forEach { Live.addKind(it.name) }; Live.thumb = picture(96, items.first().open)
         Live.start(context, items.first().name, true)
         for (id in tokens.keys()) {
             val f = items[id.toInt()]

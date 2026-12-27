@@ -151,10 +151,18 @@ abstract class BaseActivity : ComponentActivity() {
             val app = applicationContext
             keepAlive(app, true)
             val token = ++demoRun
+            Live.cancelled = false
+            Live.peer = "iPhone 18 Pro"; Live.total = 12_400_000L; Live.count = 3
+            Live.kinds.clear(); Live.kinds.add("ảnh")
             kotlin.concurrent.thread {
                 Thread.sleep(3000) // kip vuot ra man hinh chinh
                 for (i in 0..100) {
                     if (demoRun != token) return@thread
+                    if (Live.cancelled) {
+                        app.getSystemService(android.app.NotificationManager::class.java).run { cancel(1); cancel(4) }
+                        keepAlive(app, false)
+                        return@thread
+                    }
                     showLive(app, "Đang nhận tệp", "anh.jpg", i, angle = i * 45f % 360f, first = i == 0)
                     if (i < 100) Thread.sleep(500)
                 }
