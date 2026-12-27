@@ -246,20 +246,14 @@ class CancelReceiver : android.content.BroadcastReceiver() {
 }
 
 private fun closeIcon(context: Context): Bitmap {
-    // Sang: nen trang, vien va dau X den. Toi: dao nguoc
     val dark = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
         android.content.res.Configuration.UI_MODE_NIGHT_YES
-    val back = if (dark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
-    val front = if (dark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
     val out = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = back }
-    canvas.drawCircle(48f, 48f, 44f, paint)
-    paint.color = front
-    paint.style = Paint.Style.STROKE
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (dark) 0x26FFFFFF else 0x14000000 }
+    canvas.drawCircle(48f, 48f, 46f, paint)
+    paint.color = if (dark) 0xE6FFFFFF.toInt() else 0xE6000000.toInt()
     paint.strokeWidth = 6f
-    canvas.drawCircle(48f, 48f, 44f, paint)
-    paint.strokeWidth = 8f
     paint.strokeCap = Paint.Cap.ROUND
     canvas.drawLine(34f, 34f, 62f, 62f, paint)
     canvas.drawLine(62f, 34f, 34f, 62f, paint)
@@ -269,7 +263,7 @@ private fun closeIcon(context: Context): Bitmap {
 private fun textBar(progress: Int, color: Int): CharSequence {
     val cells = 10
     val filled = (progress * cells / 100).coerceIn(0, cells)
-    val text = android.text.SpannableString("▅".repeat(cells) + "  " + progress + "%")
+    val text = android.text.SpannableString("━".repeat(cells) + "  " + progress + "%")
     text.setSpan(android.text.style.ForegroundColorSpan(color), 0, filled, 0)
     text.setSpan(android.text.style.ForegroundColorSpan(0xFFD1D1D6.toInt()), filled, cells, 0)
     return text
