@@ -52,19 +52,20 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
         putString("notification.live.capsuleContent", title)
     }
     val feature = Bundle().apply {
-        putInt("notification.live.feature.indicatorType", 1)
+        putInt("notification.live.feature.indicatorType", 2)
         putInt("notification.live.feature.progress", progress)
         putInt("notification.live.feature.progressColor", color)
     }
     val live = Bundle().apply {
         putInt("notification.live.operation", if (first) 0 else 1)
         putString("notification.live.event", "DELIVERY")
-        putInt("notification.live.type", 1)
+        putInt("notification.live.type", 3)
         putCharSequence("notification.live.titleOverlay", title)
         putBundle("notification.live.capsule", capsule)
+        putBundle("notification.live.feature", feature)
     }
     val notification = Notification.Builder(context, "live")
-        .setSmallIcon(icon).setContentTitle(title).setContentText(textBar(progress, color)).setColor(color)
+        .setSmallIcon(icon).setContentTitle(title).setContentText(text).setColor(color)
         .setOnlyAlertOnce(true).addExtras(live)
         .apply {
             Live.thumb?.let { setLargeIcon(it) }
