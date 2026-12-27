@@ -68,7 +68,7 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
         .setOnlyAlertOnce(true).addExtras(live)
         .apply {
             Live.thumb?.let { setLargeIcon(it) }
-            if (!done) addAction(Notification.Action.Builder(Icon.createWithBitmap(closeIcon()), "Hủy",
+            if (!done) addAction(Notification.Action.Builder(Icon.createWithBitmap(closeIcon(context)), "Hủy",
                 android.app.PendingIntent.getBroadcast(context, 1,
                     android.content.Intent(context, CancelReceiver::class.java),
                     android.app.PendingIntent.FLAG_IMMUTABLE)).build())
@@ -229,16 +229,24 @@ class CancelReceiver : android.content.BroadcastReceiver() {
     }
 }
 
-private fun closeIcon(): Bitmap {
+private fun closeIcon(context: Context): Bitmap {
+    // Sang: nen trang, vien va dau X den. Toi: dao nguoc
+    val dark = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+    val back = if (dark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+    val front = if (dark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
     val out = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF3B30.toInt() }
-    canvas.drawCircle(48f, 48f, 46f, paint)
-    paint.xfermode = android.graphics.PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-    paint.strokeWidth = 9f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = back }
+    canvas.drawCircle(48f, 48f, 44f, paint)
+    paint.color = front
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 6f
+    canvas.drawCircle(48f, 48f, 44f, paint)
+    paint.strokeWidth = 8f
     paint.strokeCap = Paint.Cap.ROUND
-    canvas.drawLine(32f, 32f, 64f, 64f, paint)
-    canvas.drawLine(64f, 32f, 32f, 64f, paint)
+    canvas.drawLine(34f, 34f, 62f, 62f, paint)
+    canvas.drawLine(62f, 34f, 34f, 62f, paint)
     return out
 }
 
