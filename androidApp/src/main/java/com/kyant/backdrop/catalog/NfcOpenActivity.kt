@@ -36,17 +36,11 @@ class NfcOpenActivity : BaseActivity() {
             holding = true
             net.start()
         }
-        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            window.attributes = window.attributes.apply { blurBehindRadius = PopupGlass.behind.toInt().coerceIn(0, 150) }
         }
-        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
-            if (android.os.Build.VERSION.SDK_INT >= 28) insets.displayCutout?.boundingRects
-                ?.firstOrNull { it.top < view.resources.displayMetrics.heightPixels / 4 }
-                ?.let { Notch.rect = androidx.compose.ui.geometry.Rect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
-            view.onApplyWindowInsets(insets)
-        }
-        setContent { TapEffect { IslandCard(!incoming, { open() }, { leave() }) } }
+        setContent { TapEffect { ReceiveCard(!incoming, { open() }, { leave() }) } }
         if (demo) {
             showDemo()
             Share.tap("Thiết bị mẫu")

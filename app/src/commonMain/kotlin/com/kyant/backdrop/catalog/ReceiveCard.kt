@@ -39,10 +39,6 @@ object PopupGlass {
     var corner by mutableFloatStateOf(40f)
     var preview by mutableFloatStateOf(35f)
     var delayMs by mutableFloatStateOf(900f)
-    var islandX by mutableFloatStateOf(100f)
-    var islandY by mutableFloatStateOf(100f)
-    var islandW by mutableFloatStateOf(100f)
-    var islandH by mutableFloatStateOf(100f)
 }
 
 // Hat li ti bay ngau nhien kieu spoiler
@@ -63,14 +59,15 @@ fun Particles(modifier: Modifier) {
 }
 
 @Composable
-fun ReceiveCard(onOpen: () -> Unit, onClose: () -> Unit) {
+fun ReceiveCard(afterEffect: Boolean, onOpen: () -> Unit, onClose: () -> Unit) {
     val layer = rememberLayerBackdrop()
     val scope = rememberCoroutineScope()
     val slide = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
-        // Cho hieu ung cham bat dau (toi da 3 giay), roi moi doi va hien the
-        kotlinx.coroutines.withTimeoutOrNull(3000L) { snapshotFlow { Share.tapId }.first { it > 0 } }
-        kotlinx.coroutines.delay(PopupGlass.delayMs.toLong())
+        if (afterEffect) {
+            kotlinx.coroutines.withTimeoutOrNull(3000L) { snapshotFlow { Share.tapId }.first { it > 0 } }
+            kotlinx.coroutines.delay(PopupGlass.delayMs.toLong())
+        } else Share.vibrate()
         slide.animateTo(0f, spring(0.85f, 320f))
     }
     fun close() {
