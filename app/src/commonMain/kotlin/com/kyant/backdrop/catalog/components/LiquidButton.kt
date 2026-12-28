@@ -39,6 +39,7 @@ import com.kyant.backdrop.catalog.glassButtonColorMix
 import com.kyant.backdrop.catalog.glassCloseColorMix
 import com.kyant.backdrop.catalog.glassLightTint
 import com.kyant.backdrop.catalog.DockSettings
+import com.kyant.backdrop.catalog.Ios27Face
 import com.kyant.shapes.Capsule
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -90,6 +91,10 @@ fun LiquidButton(
             .drawBackdrop(
                 backdrop = backdrop,
                 shape = { Capsule() },
+                innerShadow = {
+                    val dk = if (systemDark) 1f else darkProgress().coerceIn(0f, 1f)
+                    if (Ios27Face.on && dk < 0.5f && tint.isUnspecified && !ownSurface) Ios27Face.innerShadow(12f.dp) else null
+                },
                 effects = {
                     vibrancy()
                     if (blurDp > 0f) blur(blurDp.dp.toPx())
@@ -130,7 +135,14 @@ fun LiquidButton(
                     // 0 = light style, 1 = dark style (the dock's rule: photos behind a light-theme button)
                     val dk = if (systemDark) 1f else darkProgress().coerceIn(0f, 1f)
                     val custom = if (tint.isUnspecified && !ownSurface) (if (customTint) glassButtonColorMix(dk) else glassCloseColorMix(dk)) else null
-                    if (custom != null) {
+                    if (Ios27Face.on && !systemDark && tint.isUnspecified && !ownSurface) {
+                        val face = Ios27Face.color()
+                        if (dk > 0f) {
+                            if (custom != null) drawRect(custom, alpha = dk)
+                            else if (surfaceColor.isSpecified) drawRect(surfaceColor, alpha = dk)
+                        }
+                        drawRect(face, alpha = 1f - dk)
+                    } else if (custom != null) {
                         drawRect(custom)
                     } else {
                         if (!systemDark) {

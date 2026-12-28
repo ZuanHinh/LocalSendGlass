@@ -170,7 +170,7 @@ fun LiquidSlider(
                         lens(
                             10f.dp.toPx() * progress,
                             14f.dp.toPx() * progress,
-                            chromaticAberration = true
+                            chromaticAberration = false
                         )
                     },
                     highlight = {
@@ -187,6 +187,9 @@ fun LiquidSlider(
                             color = Color.Black.copy(alpha = 0.05f)
                         )
                     },
+                    // The iOS 27 hairline shows only while the thumb is held or travelling
+                    darkHighlight = { null },
+                    rimAlpha = { dampedDragAnimation.pressProgress },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress
                         InnerShadow(

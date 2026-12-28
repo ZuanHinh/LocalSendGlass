@@ -9,6 +9,11 @@ class Tune(val name: String, val label: String, val get: () -> Float, val set: (
 }
 
 val tunes = listOf(
+    Tune("rim27strength", "Độ đậm viền iOS 27 (%)", { Rim27.strength }, { Rim27.strength = it; Rim27.apply() }, 200f),
+    Tune("rim27width", "Độ dày viền iOS 27 (x0,1 dp)", { Rim27.width }, { Rim27.width = it; Rim27.apply() }, 30f),
+    Tune("rim27top", "Viền phía trên (%)", { Rim27.top }, { Rim27.top = it; Rim27.apply() }, 100f),
+    Tune("rim27face", "Độ đục mặt kính sáng (%)", { Ios27Face.opacity * 100f }, { Ios27Face.opacity = it / 100f }, 100f),
+    Tune("rim27shade", "Bóng trong của mặt kính (%)", { Ios27Face.shade * 100f }, { Ios27Face.shade = it / 100f }, 200f),
     Tune("popupdelay", "Đợi trước khi hiện thẻ (ms)", { PopupGlass.delayMs }, { PopupGlass.delayMs = it }, 3000f),
     Tune("sheetblur", "Độ mờ thanh tiêu đề", { SheetBar.blur }, { SheetBar.blur = it }, 60f),
     Tune("sheettint", "Độ đục khi cuộn (%)", { SheetBar.tint }, { SheetBar.tint = it }, 100f),

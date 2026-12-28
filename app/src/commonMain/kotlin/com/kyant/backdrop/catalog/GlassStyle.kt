@@ -1,7 +1,15 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import com.kyant.backdrop.shadow.InnerShadow
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.highlight.HighlightStyle
@@ -82,4 +90,30 @@ fun glassCloseColorMix(dark: Float): Color? =
 /** Sets the app-wide glass shadow strength (percent, 0 = no shadow). */
 fun setGlassShadow(percent: Float) {
     com.kyant.backdrop.GlassShadow.alpha = percent / 100f
+}
+
+/** The iOS 27 hairline rim; the app module cannot see the backdrop library's object itself. */
+fun setGlassRim(on: Boolean, strength: Float, widthDp: Float, topShare: Float) {
+    com.kyant.backdrop.GlassRim.enabled = on
+    com.kyant.backdrop.GlassRim.strength = strength
+    com.kyant.backdrop.GlassRim.widthDp = widthDp
+    com.kyant.backdrop.GlassRim.topShare = topShare
+}
+
+/** The slightly hazy white face of the iOS 27 glass in the light theme, with its soft inner shade. */
+object Ios27Face {
+    var on by mutableStateOf(true)
+    var level by mutableIntStateOf(252)
+    var opacity by mutableFloatStateOf(0.92f)
+    var shade by mutableFloatStateOf(1f)
+
+    fun color(): Color = Color(level, level, level).copy(alpha = opacity)
+
+    fun innerShadow(radius: Dp): InnerShadow? =
+        if (shade <= 0f) null
+        else InnerShadow(
+            radius = radius,
+            offset = DpOffset(0.dp, radius * 0.4f),
+            color = Color.Black.copy(alpha = (0.045f * shade).coerceIn(0f, 1f))
+        )
 }

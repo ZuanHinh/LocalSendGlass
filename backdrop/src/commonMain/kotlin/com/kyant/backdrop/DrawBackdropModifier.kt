@@ -102,7 +102,9 @@ fun Modifier.drawBackdrop(
     onDrawSurface: (DrawScope.() -> Unit)? = null,
     onDrawFront: (DrawScope.() -> Unit)? = null,
     darkHighlight: (() -> Highlight?)? = null,
-    darkHighlight2: (() -> Highlight?)? = null
+    darkHighlight2: (() -> Highlight?)? = null,
+    /** How much of the hairline rim shows, 0..1 (null: always all of it). */
+    rimAlpha: (() -> Float)? = null
 ): Modifier {
     val shapeProvider = ShapeProvider(shape)
     return this
@@ -143,8 +145,10 @@ fun Modifier.drawBackdrop(
                 Modifier
             }
         )
+        // Glass that asks for a dark rim: the iOS 27 hairline when it is on, else the soft rims
+        .then(if (darkHighlight != null && GlassRim.enabled) GlassRimElement(shapeProvider, rimAlpha) else Modifier)
         .then(
-            if (darkHighlight != null) {
+            if (darkHighlight != null && !GlassRim.enabled) {
                 HighlightElement(
                     shapeProvider = shapeProvider,
                     highlight = darkHighlight
@@ -154,7 +158,7 @@ fun Modifier.drawBackdrop(
             }
         )
         .then(
-            if (darkHighlight2 != null) {
+            if (darkHighlight2 != null && !GlassRim.enabled) {
                 HighlightElement(
                     shapeProvider = shapeProvider,
                     highlight = darkHighlight2

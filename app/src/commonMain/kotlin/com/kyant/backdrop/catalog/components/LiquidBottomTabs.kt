@@ -41,6 +41,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.DockSettings
+import com.kyant.backdrop.catalog.Ios27Face
 import com.kyant.backdrop.catalog.utils.DampedDragAnimation
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import com.kyant.backdrop.drawBackdrop
@@ -89,12 +90,13 @@ fun LiquidBottomTabs(
     fun accentNow(): Color = mix(Color(com.kyant.backdrop.catalog.Share.accent), Color(com.kyant.backdrop.catalog.Share.accent))
     val containerAlpha = DockSettings.containerAlpha
     fun containerNow(): Color {
+        val face = if (Ios27Face.on) Ios27Face.color() else null
         if (DockSettings.dockColor.on) {
-            return mix(DockSettings.dockColor.color(false), DockSettings.dockColor.color(true))
+            return mix(face ?: DockSettings.dockColor.color(false), DockSettings.dockColor.color(true))
         }
         val lo = DockSettings.dockLightLevel / 100f
         val dk = DockSettings.dockDarkLevel / 100f
-        return mix(Color(lo, lo, lo), Color(dk, dk, dk)).copy(containerAlpha)
+        return mix(face ?: Color(lo, lo, lo).copy(containerAlpha), Color(dk, dk, dk).copy(containerAlpha))
     }
     // The floating thumb sees the dock through this tint (adjustable separately in settings).
     val thumbAlpha = DockSettings.thumbAlpha
@@ -209,6 +211,9 @@ fun LiquidBottomTabs(
                 .drawBackdrop(
                     backdrop = backdrop,
                     shape = { Capsule() },
+                    innerShadow = {
+                        if (Ios27Face.on && isLightTheme) Ios27Face.innerShadow(16f.dp) else null
+                    },
                     effects = {
                         vibrancy()
                         blur(DockSettings.dockBlurDp.dp.toPx())
@@ -276,6 +281,7 @@ fun LiquidBottomTabs(
                                 24f.dp.toPx() * progress * r
                             )
                         },
+                        rimAlpha = { dampedDragAnimation.pressProgress },
                         highlight = {
                             val progress = dampedDragAnimation.pressProgress
                             glassHighlight(DockSettings.dockHighlightBrightness / 100f, progress)
@@ -326,6 +332,7 @@ fun LiquidBottomTabs(
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { Capsule() },
+                    rimAlpha = { dampedDragAnimation.pressProgress },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         val r = DockSettings.dockRefractionPercent / 100f
@@ -378,7 +385,7 @@ fun LiquidBottomTabs(
                         // With a custom colour the colour already comes from the layer behind (under the labels): a veil here would cover the labels
                         if (!DockSettings.thumbColor.on && !(DockSettings.thumbBlack > 0.5f && !isLightTheme)) {
                             drawRect(
-                                mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
+                                mix(Color.Black.copy(if (Ios27Face.on) 0.08f else 0.1f), Color.White.copy(0.1f)),
                                 alpha = 1f - progress
                             )
                         }
