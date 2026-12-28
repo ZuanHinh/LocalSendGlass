@@ -289,7 +289,10 @@ private fun showStandard(context: Context, manager: NotificationManager, progres
             android.app.PendingIntent.FLAG_IMMUTABLE)).build())
     if (Build.VERSION.SDK_INT >= 36) {
         builder.setStyle(Notification.ProgressStyle()
-            .addProgressSegment(Notification.ProgressStyle.Segment(100).setColor(color))
+            .setStyledByProgress(false)
+            .setProgressSegments(listOf(progress to color, (100 - progress) to 0xFFC7C7CC.toInt())
+                .filter { it.first > 0 }
+                .map { Notification.ProgressStyle.Segment(it.first).setColor(it.second) })
             .setProgress(progress))
         builder.setShortCriticalText(if (done) "Xong" else "$progress%" + (if (sending) "↑" else "↓"))
         builder.extras.putBoolean("android.requestPromotedOngoing", !done)
