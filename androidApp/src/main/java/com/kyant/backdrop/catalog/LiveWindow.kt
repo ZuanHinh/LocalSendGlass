@@ -73,7 +73,7 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
         .setOnlyAlertOnce(true).addExtras(live)
         .apply {
             Live.thumb?.let { setLargeIcon(it) }
-            if (!done) addAction(Notification.Action.Builder(Icon.createWithBitmap(closeIcon(context)), "Hủy",
+            if (!done) addAction(Notification.Action.Builder(Icon.createWithBitmap(closeIcon(context)), android.text.Html.fromHtml("<span>Hủy</span>"),
                 android.app.PendingIntent.getBroadcast(context, 1,
                     android.content.Intent(context, CancelReceiver::class.java),
                     android.app.PendingIntent.FLAG_IMMUTABLE)).build())
@@ -284,7 +284,7 @@ private fun showStandard(context: Context, manager: NotificationManager, progres
         .setContentText(if (Live.peer.isEmpty()) "$progress%" else "$progress% · ${Live.peer}")
         .setColor(color).setOnlyAlertOnce(true).setOngoing(!done)
     Live.thumb?.let { builder.setLargeIcon(it) }
-    if (!done) builder.addAction(Notification.Action.Builder(null as Icon?, "Hủy",
+    if (!done) builder.addAction(Notification.Action.Builder(null as Icon?, android.text.Html.fromHtml("<span>Hủy</span>"),
         android.app.PendingIntent.getBroadcast(context, 1, android.content.Intent(context, CancelReceiver::class.java),
             android.app.PendingIntent.FLAG_IMMUTABLE)).build())
     if (Build.VERSION.SDK_INT >= 36) {
