@@ -114,7 +114,7 @@ class LocalSend(private val context: Context) {
 
     private fun guard(block: () -> Unit) {
         try { block() } catch (e: Exception) {
-            if (e !is SocketException) Share.status = "Lỗi: ${e.message}"
+            if (e !is SocketException) Share.status = explain(e)
         }
     }
 
@@ -349,7 +349,7 @@ class LocalSend(private val context: Context) {
             record("S", items.first().message?.take(60) ?: items.first().name, items.first().size, p.alias, null)
             return@guard
         }
-        if (code != 200) { Share.status = "Không gửi được (mã $code)"; return@guard }
+        if (code != 200) { Share.status = "Không gửi được: máy kia ${explain(code)}"; return@guard }
         val r = JSONObject(text)
         val tokens = r.getJSONObject("files")
         var sentBytes = 0L
@@ -403,7 +403,7 @@ class LocalSend(private val context: Context) {
         Share.status = "Đang kết nối qua NFC"
         val (status, _) = post(p, "pull?code=${link.getQueryParameter("code")}", info())
         if (status == 200) Share.tap(link.getQueryParameter("name") ?: "Máy gửi")
-        else Share.status = "Máy gửi từ chối (mã $status)"
+        else Share.status = "Máy gửi ${explain(status)}"
     } } }
 
     // Cập nhật trạng thái hiển thị mỗi 2 giây

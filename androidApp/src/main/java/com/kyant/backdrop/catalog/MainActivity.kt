@@ -280,6 +280,9 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        Share.inApp = true
+        keepAlive(applicationContext, false)
+        getSystemService(android.app.NotificationManager::class.java).run { cancel(1); cancel(4) }
         card?.let { CardEmulation.getInstance(it).setPreferredService(this, service) }
         if (picker.items.isNotEmpty()) Share.nfc()
         roles.run()
@@ -301,6 +304,8 @@ class MainActivity : BaseActivity() {
 
     override fun onStop() {
         super.onStop()
+        Share.inApp = false
+        if (Live.busy) keepAlive(applicationContext, true)
         if (!Live.busy) {
             net.stop()
             RecvService.release()

@@ -38,6 +38,10 @@ private fun tick(): Bitmap {
 fun showLive(context: Context, title: String, text: String, progress: Int,
              sending: Boolean = false, angle: Float = 0f, done: Boolean = false, first: Boolean = true) {
     if (Build.VERSION.SDK_INT < 26) return
+    if (Share.inApp) {
+        context.getSystemService(NotificationManager::class.java).run { cancel(1); cancel(4) }
+        return
+    }
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(NotificationChannel("live", "Tiến trình", NotificationManager.IMPORTANCE_HIGH))
     if (!Build.MANUFACTURER.equals("HUAWEI", true)) {
@@ -114,7 +118,7 @@ object Live {
         cancelled = false
         val mine = ++run
         busy = true
-        keepAlive(context, true)
+        if (!Share.inApp) keepAlive(context, true)
         kotlin.concurrent.thread {
             var angle = 0f
             var first = true
@@ -155,6 +159,7 @@ object Live {
 
 // An vien va de lai thong bao thuong
 fun showReceived(context: Context, name: String) {
+    if (Share.inApp) return
     if (Build.VERSION.SDK_INT < 26) return
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.cancel(1)
@@ -237,6 +242,7 @@ private fun card(context: Context, builder: Notification.Builder, name: String, 
 }
 
 private fun keepCard(context: Context, sending: Boolean) {
+    if (Share.inApp) return
     val manager = context.getSystemService(NotificationManager::class.java)
     val builder = Notification.Builder(context, "live").setSmallIcon(Icon.createWithBitmap(tick()))
         .setOnlyAlertOnce(true).setAutoCancel(true)
