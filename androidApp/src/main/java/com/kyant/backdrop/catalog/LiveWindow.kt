@@ -41,7 +41,7 @@ fun showLive(context: Context, title: String, text: String, progress: Int,
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(NotificationChannel("live", "Tiến trình", NotificationManager.IMPORTANCE_HIGH))
     if (!Build.MANUFACTURER.equals("HUAWEI", true)) {
-        showStandard(context, manager, progress, sending, done)
+        showStandard(context, manager, progress, sending, done, angle)
         return
     }
     val icon = Icon.createWithBitmap(if (done) tick() else spinning(context, angle))
@@ -275,21 +275,23 @@ private fun textBar(progress: Int, color: Int): CharSequence {
     return text
 }
 
-private fun showStandard(context: Context, manager: NotificationManager, progress: Int, sending: Boolean, done: Boolean) {
+private fun showStandard(context: Context, manager: NotificationManager, progress: Int, sending: Boolean, done: Boolean, angle: Float) {
+    // Mau theo bang mau he thong (Android 12+), may cu dung mau cua app
+    val color = if (Build.VERSION.SDK_INT >= 31) context.getColor(android.R.color.system_accent1_600) else Share.accent.toInt()
     val builder = Notification.Builder(context, "live")
-        .setSmallIcon(if (done) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_sys_download)
+        .setSmallIcon(Icon.createWithBitmap(if (done) tick() else spinning(context, angle)))
         .setContentTitle(Live.heading(sending, done))
         .setContentText(if (Live.peer.isEmpty()) "$progress%" else "$progress% · ${Live.peer}")
-        .setColor(Share.accent.toInt()).setOnlyAlertOnce(true).setOngoing(!done)
+        .setColor(color).setOnlyAlertOnce(true).setOngoing(!done)
     Live.thumb?.let { builder.setLargeIcon(it) }
     if (!done) builder.addAction(Notification.Action.Builder(null as Icon?, "Hủy",
         android.app.PendingIntent.getBroadcast(context, 1, android.content.Intent(context, CancelReceiver::class.java),
             android.app.PendingIntent.FLAG_IMMUTABLE)).build())
     if (Build.VERSION.SDK_INT >= 36) {
         builder.setStyle(Notification.ProgressStyle()
-            .addProgressSegment(Notification.ProgressStyle.Segment(100).setColor(Share.accent.toInt()))
+            .addProgressSegment(Notification.ProgressStyle.Segment(100).setColor(color))
             .setProgress(progress))
-        builder.setShortCriticalText(if (done) "Xong" else "$progress%")
+        builder.setShortCriticalText(if (done) "Xong" else "$progress%" + (if (sending) "↑" else "↓"))
         builder.extras.putBoolean("android.requestPromotedOngoing", !done)
     } else if (!done) builder.setProgress(100, progress, false)
     val notification = builder.build()
