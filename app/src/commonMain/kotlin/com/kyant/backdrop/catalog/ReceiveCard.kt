@@ -44,16 +44,23 @@ object PopupGlass {
 // Hat li ti bay ngau nhien kieu spoiler
 @Composable
 fun Particles(modifier: Modifier) {
-    val dots = remember { List(450) { FloatArray(5) { Random.nextFloat() } } }
+    val dots = remember { List(4000) { FloatArray(5) { Random.nextFloat() } } }
     var time by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) { while (true) withFrameNanos { time = (it % 100_000_000_000L) / 1e9f } }
     Canvas(modifier) {
-        dots.forEach { d ->
-            val x = (d[0] + time * (d[2] - 0.5f) * 0.12f).mod(1f)
-            val y = (d[1] + time * (d[3] - 0.5f) * 0.12f).mod(1f)
-            val life = (time * (0.4f + d[4]) + d[4] * 7f).mod(1f)
-            drawCircle(Color.White.copy(alpha = 1f - kotlin.math.abs(2f * life - 1f)),
-                (0.6f + d[4]) * density, Offset(x * size.width, y * size.height))
+        val count = (size.width * size.height / (density * density * 14f)).toInt().coerceIn(120, dots.size)
+        val groups = List(4) { ArrayList<Offset>() }
+        for (i in 0 until count) {
+            val d = dots[i]
+            val x = (d[0] + time * (d[2] - 0.5f) * 0.14f).mod(1f)
+            val y = (d[1] + time * (d[3] - 0.5f) * 0.14f).mod(1f)
+            val life = (time * (0.5f + d[4]) + d[4] * 7f).mod(1f)
+            val alpha = 1f - kotlin.math.abs(2f * life - 1f)
+            groups[(alpha * 3.99f).toInt()].add(Offset(x * size.width, y * size.height))
+        }
+        groups.forEachIndexed { i, points ->
+            drawPoints(points, androidx.compose.ui.graphics.PointMode.Points, Color.White.copy(alpha = 0.25f + i * 0.25f),
+                1.1f * density, androidx.compose.ui.graphics.StrokeCap.Round)
         }
     }
 }
@@ -105,7 +112,11 @@ fun ReceiveCard(afterEffect: Boolean, onOpen: () -> Unit, onClose: () -> Unit) {
                 }, onDrawSurface = { drawRect(base.copy(alpha = half)) })
                 .then(light.modifier).then(light.gestureModifier)
                 .padding(22.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-                BasicText(Share.ask ?: Share.status.ifEmpty { "Đang kết nối" }, style = style(1, 17))
+                BasicText(if (Share.message != null) "Từ ${Share.from}" else Share.ask ?: Share.status.ifEmpty { "Đang kết nối" }, style = style(1, 17))
+                Share.message?.let { text ->
+                    Box(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState())) { BasicText(text, style = style(1, 16)) }
+                    LiquidButton({ Share.copy(text) }, layer) { BasicText("Sao chép", style = style(2)) }
+                }
                 val image = Share.received ?: Share.preview
                 if (image != null) Box(Modifier.size(220.dp, 260.dp).clip(RoundedCornerShape(24.dp))) {
                     val sharp = Share.received != null

@@ -22,12 +22,12 @@ class RecvService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             sync()
-            if (Share.ask != null && !shown && holders == 0) {
+            if ((Share.ask != null || Share.message != null) && !shown && holders == 0) {
                 shown = true
                 startActivity(Intent(this@RecvService, NfcOpenActivity::class.java)
                     .putExtra("incoming", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            if (Share.ask == null) shown = false
+            if (Share.ask == null && Share.message == null) shown = false
             handler.postDelayed(this, 500)
         }
     }

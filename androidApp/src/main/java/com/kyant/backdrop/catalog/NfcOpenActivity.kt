@@ -21,6 +21,7 @@ class NfcOpenActivity : BaseActivity() {
         val link = if (demo || incoming) null else find()
         if (!demo && !incoming && link?.scheme != "lsglass") return finish()
         load()
+        if (!incoming) Share.message = null
         if (!incoming) {
             Share.preview = null
             Share.received = null

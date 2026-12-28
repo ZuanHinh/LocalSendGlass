@@ -175,6 +175,19 @@ abstract class BaseActivity : ComponentActivity() {
         Share.liveColor = prefs.getFloat("liveColor", 0f)
         Share.accent = prefs.getLong("accent", 0xFF0088FF)
         Share.notices = assets.open("notices.txt").bufferedReader().use { it.readText() }
+        Share.copy = { value ->
+            (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                .setPrimaryClip(android.content.ClipData.newPlainText("LocalSend", value))
+        }
+        Share.openLink = { value ->
+            val uri = android.net.Uri.parse(value)
+            runCatching {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
+                    .setDataAndType(uri, if (uri.scheme == "content") contentResolver.getType(uri) else null)
+                    .apply { if (uri.scheme != "content") data = uri }
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            }
+        }
         Share.logo = assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
         Share.face = { w -> faces.getOrPut(w) {
             val t = if (Build.VERSION.SDK_INT >= 26) Typeface.Builder(assets, "fonts/pretendard.ttf")

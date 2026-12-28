@@ -67,6 +67,14 @@ object Share {
     var notices = ""
     var bgReceive by mutableStateOf(false)
     var setBackground: (Boolean) -> Unit = {}
+    var message by mutableStateOf<String?>(null)
+    var from by mutableStateOf("")
+    var fileLabel by mutableStateOf("")
+    var fileCount by mutableStateOf(1)
+    var fileSize by mutableStateOf(0L)
+    var cardOpen by mutableStateOf(false)
+    var copy: (String) -> Unit = {}
+    var openLink: (String) -> Unit = {}
     var picked by mutableStateOf(0)
     var pick: () -> Unit = {}
     var send: (Peer) -> Unit = {}

@@ -179,6 +179,21 @@ class LocalSend(private val context: Context) {
                 val list = j.getJSONObject("files")
                 val from = j.getJSONObject("info").optString("alias", ip)
                 sender = from
+                Share.from = from
+                Share.message = null
+                val all = list.keys().asSequence().map { list.getJSONObject(it) }.toList()
+                val text = all.singleOrNull()?.takeIf { it.optString("fileType").startsWith("text") }?.optString("preview").orEmpty()
+                if (text.isNotEmpty()) {
+                    Share.cardOpen = false
+                    Share.message = text.take(20000)
+                    record("R", text.take(60), text.toByteArray().size.toLong(), from, null)
+                    return reply(204, "")
+                }
+                Share.fileCount = all.size
+                Share.fileLabel = all.firstOrNull()?.optString("fileName").orEmpty()
+                Share.fileSize = all.sumOf { it.optLong("size") }
+                Share.lastUri = ""
+                Share.cardOpen = Share.quickSave
                 total = 0; got = 0; left = list.length()
                 Live.count = list.length(); Live.kinds.clear()
                 Share.progress = 0f; Share.done = false; Share.isVideo = false; Share.received = null; Share.preview = null
@@ -325,10 +340,15 @@ class LocalSend(private val context: Context) {
         if (items.isEmpty()) { Share.status = "Chưa chọn gì để gửi"; return@guard }
         val meta = JSONObject()
         items.forEachIndexed { i, f ->
-            meta.put("$i", JSONObject().put("id", "$i").put("fileName", f.name).put("size", f.size).put("fileType", f.type).apply { if (i == 0) thumbnail(f)?.let { put("preview", it) } })
+            meta.put("$i", JSONObject().put("id", "$i").put("fileName", f.name).put("size", f.size).put("fileType", f.type).apply { (f.message ?: if (i == 0) thumbnail(f) else null)?.let { put("preview", it) } })
         }
         Share.status = "Chờ ${p.alias} đồng ý"
         val (code, text) = post(p, "prepare-upload", JSONObject().put("info", info()).put("files", meta))
+        if (code == 204) {
+            Share.status = "Đã gửi"
+            record("S", items.first().message?.take(60) ?: items.first().name, items.first().size, p.alias, null)
+            return@guard
+        }
         if (code != 200) { Share.status = "Không gửi được (mã $code)"; return@guard }
         val r = JSONObject(text)
         val tokens = r.getJSONObject("files")
@@ -405,4 +425,6 @@ class LocalSend(private val context: Context) {
     }
 }
 
-class Outgoing(val name: String, val size: Long, val type: String, val open: () -> InputStream)
+class Outgoing(val name: String, val size: Long, val type: String, val open: () -> InputStream) {
+    var message: String? = null
+}

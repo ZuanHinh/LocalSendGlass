@@ -52,7 +52,7 @@ private val android = ImageVector.Builder("a", 24.dp, 24.dp, 960f, 960f)
     .addPath(PathParser().parsePathString("M40-240q9-107 65.5-197T256-580l-74-128q-6-9-3-19t13-15q8-5 18-2t16 12l74 128q86-36 180-36t180 36l74-128q6-9 16-12t18 2q10 5 13 15t-3 19l-74 128q94 53 150.5 143T920-240H40Zm240-110q21 0 35.5-14.5T330-400q0-21-14.5-35.5T280-450q-21 0-35.5 14.5T230-400q0 21 14.5 35.5T280-350Zm400 0q21 0 35.5-14.5T730-400q0-21-14.5-35.5T680-450q-21 0-35.5 14.5T630-400q0 21 14.5 35.5T680-350Z").toNodes(), fill = SolidColor(Color.Black))
     .clearGroup().build()
 
-private fun icon(name: String) = when (name.substringAfterLast('.').lowercase()) {
+fun fileIcon(name: String) = when (name.substringAfterLast('.').lowercase()) {
     "zip", "rar", "7z", "tar", "gz", "xz" -> archive
     "apk", "apks", "apkm", "xapk", "aab" -> android
     "txt", "xml", "json", "md", "csv", "log", "kt", "java", "py", "html", "yml" -> textDocument
@@ -86,7 +86,7 @@ fun HistoryRow(e: Entry) {
             .padding(10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(Color.Gray.copy(alpha = 0.15f)), Alignment.Center) {
                 if (image != null) Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Image(icon(e.name), null, Modifier.size(30.dp), colorFilter = ColorFilter.tint(Color(com.kyant.backdrop.catalog.Share.accent)))
+                else Image(fileIcon(e.name), null, Modifier.size(30.dp), colorFilter = ColorFilter.tint(Color(com.kyant.backdrop.catalog.Share.accent)))
             }
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                 BasicText(e.name, style = style(0, 16), maxLines = 1, overflow = TextOverflow.Ellipsis)

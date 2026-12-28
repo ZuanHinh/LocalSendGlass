@@ -73,7 +73,7 @@ class Picker(private val a: ComponentActivity) {
     private fun text(value: String) {
         if (value.isEmpty()) return
         val bytes = value.toByteArray()
-        set(listOf(Outgoing("tin-nhan.txt", bytes.size.toLong(), "text/plain") { bytes.inputStream() }))
+        set(listOf(Outgoing("tin-nhan.txt", bytes.size.toLong(), "text/plain") { bytes.inputStream() }.apply { message = value }))
     }
 
     fun pick(kind: Int) {

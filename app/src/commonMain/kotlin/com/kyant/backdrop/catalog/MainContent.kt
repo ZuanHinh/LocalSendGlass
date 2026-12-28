@@ -134,11 +134,6 @@ fun MainContent() {
                     LiquidButton(onClick, background) { BasicText(label, style = style(2)) }
                 when (tab) {
                     0 -> {
-                        Share.ask?.let { q ->
-                            item { BasicText(q, style = style(1)) }
-                            item { button("Đồng ý") { Share.answer(true) } }
-                            item { button("Từ chối") { Share.answer(false) } }
-                        }
                     }
                     1 -> {
                         item {
@@ -188,6 +183,7 @@ fun MainContent() {
                 }
             }
         }
+        InCard(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 100.dp))
         LiquidBottomTabs(
             selectedTabIndex = { tab }, onTabSelected = { tab = it },
             backdrop = rememberCombinedBackdrop(background, content), tabsCount = titles.size,
