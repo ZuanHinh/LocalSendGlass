@@ -280,7 +280,7 @@ private fun showStandard(context: Context, manager: NotificationManager, progres
     val color = if (Build.VERSION.SDK_INT >= 31) context.getColor(android.R.color.system_accent1_600) else Share.accent.toInt()
     val builder = Notification.Builder(context, "live")
         .setSmallIcon(Icon.createWithBitmap(if (done) tick() else spinning(context, angle)))
-        .setContentTitle(Live.heading(sending, done))
+        .setContentTitle(android.text.SpannableString(Live.heading(sending, done)).apply { setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, length, 0) })
         .setContentText(if (Live.peer.isEmpty()) "$progress%" else "$progress% · ${Live.peer}")
         .setColor(color).setOnlyAlertOnce(true).setOngoing(!done)
     Live.thumb?.let { builder.setLargeIcon(it) }
@@ -290,7 +290,7 @@ private fun showStandard(context: Context, manager: NotificationManager, progres
     if (Build.VERSION.SDK_INT >= 36) {
         builder.setStyle(Notification.ProgressStyle()
             .setStyledByProgress(false)
-            .setProgressSegments(listOf(progress to color, (100 - progress) to 0xFFC7C7CC.toInt())
+            .setProgressSegments(listOf(progress to color, (100 - progress) to (if (Build.VERSION.SDK_INT < 31) 0xFFC7C7CC.toInt() else context.getColor(if ((context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES) android.R.color.system_accent2_700 else android.R.color.system_accent2_100)))
                 .filter { it.first > 0 }
                 .map { Notification.ProgressStyle.Segment(it.first).setColor(it.second) })
             .setProgress(progress))
