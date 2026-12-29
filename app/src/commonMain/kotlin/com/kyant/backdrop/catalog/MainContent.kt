@@ -190,12 +190,12 @@ fun MainContent() {
             selectedTabIndex = { tab }, onTabSelected = { tab = it },
             backdrop = rememberCombinedBackdrop(background, content), tabsCount = titles.size,
             modifier = if (!landscape) Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).width(Share.dockWidth.dp)
-            else Modifier.align(Alignment.CenterEnd).navigationBarsPadding().padding(end = 16.dp)
+            else Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 16.dp)
                 .layout { measurable, c ->
                     // Xoay ca thanh 90 do va doi cho chieu rong, chieu cao
                     val bar = measurable.measure(c.copy(minWidth = 160.dp.roundToPx(), maxWidth = 160.dp.roundToPx(), minHeight = 0))
                     layout(bar.height, bar.width) {
-                        bar.placeWithLayer((bar.height - bar.width) / 2, (bar.width - bar.height) / 2) { rotationZ = 90f }
+                        bar.placeWithLayer((bar.height - bar.width) / 2, (bar.width - bar.height) / 2) { rotationZ = 90f; scaleX = 0.9f; scaleY = 0.9f }
                     }
                 }
         ) {
