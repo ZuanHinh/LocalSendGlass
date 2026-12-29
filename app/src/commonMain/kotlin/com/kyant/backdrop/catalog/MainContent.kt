@@ -1,6 +1,7 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.layout
 import com.kyant.backdrop.catalog.utils.BackHandler
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -184,15 +185,24 @@ fun MainContent() {
             }
         }
         InCard(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 100.dp))
+        val landscape = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.let { it.width > it.height }
         LiquidBottomTabs(
             selectedTabIndex = { tab }, onTabSelected = { tab = it },
             backdrop = rememberCombinedBackdrop(background, content), tabsCount = titles.size,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).width(Share.dockWidth.dp)
+            modifier = if (!landscape) Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp).width(Share.dockWidth.dp)
+            else Modifier.align(Alignment.CenterEnd).navigationBarsPadding().padding(end = 16.dp)
+                .layout { measurable, c ->
+                    // Xoay ca thanh 90 do va doi cho chieu rong, chieu cao
+                    val bar = measurable.measure(c.copy(minWidth = 160.dp.roundToPx(), maxWidth = 160.dp.roundToPx(), minHeight = 0))
+                    layout(bar.height, bar.width) {
+                        bar.placeWithLayer((bar.height - bar.width) / 2, (bar.width - bar.height) / 2) { rotationZ = 90f }
+                    }
+                }
         ) {
             titles.forEachIndexed { i, title ->
                 LiquidBottomTab({ tab = i }) {
-                    Image(icons[i], title, Modifier.size(24.dp), colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
-                    BasicText(title, style = style(3, 12))
+                    Image(icons[i], title, Modifier.size(24.dp).graphicsLayer { rotationZ = if (landscape) -90f else 0f }, colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black))
+                    if (!landscape) BasicText(title, style = style(3, 12))
                 }
             }
         }
