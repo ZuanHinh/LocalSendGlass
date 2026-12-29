@@ -1,5 +1,8 @@
 package com.kyant.backdrop.catalog.components
 
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
@@ -244,7 +247,15 @@ fun LiquidBottomTabs(
                 .then(interactiveHighlight.modifier)
                 .height(barHeight)
                 .fillMaxWidth()
-                .padding(4f.dp),
+                .padding(4f.dp)
+                // Khong ve icon den o cho vien kinh dang dung
+                .drawWithContent {
+                    val x = dampedDragAnimation.value * tabWidth
+                    val left = if (isLtr) x else size.width - x - tabWidth
+                    clipRect(left, 0f, left + tabWidth, size.height, clipOp = ClipOp.Difference) {
+                        this@drawWithContent.drawContent()
+                    }
+                },
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
