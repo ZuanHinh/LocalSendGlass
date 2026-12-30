@@ -52,6 +52,7 @@ class LocalSend(private val context: Context) {
     private val group = InetAddress.getByName("224.0.0.167")
     private var server: ServerSocket? = null
     private var total = 0L
+    private var lastByte = 0L
     private var sender = ""
     private var got = 0L
     private var left = 0
@@ -177,6 +178,7 @@ class LocalSend(private val context: Context) {
             "prepare-upload" -> {
                 val j = JSONObject(json())
                 val list = j.getJSONObject("files")
+                if (Share.ask != null || (left > 0 && System.currentTimeMillis() - lastByte < 30000)) return reply(409)
                 val from = j.getJSONObject("info").optString("alias", ip)
                 sender = from
                 Share.from = from
@@ -218,9 +220,10 @@ class LocalSend(private val context: Context) {
                     Share.ask = "$from muốn gửi ${list.length()} ${types.singleOrNull() ?: "tệp"}"
                     val ok = answers.poll(60, TimeUnit.SECONDS)
                     Share.ask = null
-                    if (ok != true) return reply(403)
+                    if (ok != true) { left = 0; return reply(403) }
                 }
                 session = UUID.randomUUID().toString()
+                lastByte = System.currentTimeMillis()
                 files.clear()
                 val tokens = JSONObject()
                 for (id in list.keys()) {
@@ -243,12 +246,14 @@ class LocalSend(private val context: Context) {
                             if (Live.cancelled) throw IOException("Đã hủy")
                             out.write(b, off, len)
                             got += len
+                            lastByte = System.currentTimeMillis()
                             Share.progress = got.toFloat() / maxOf(total, 1L)
                         }
                     })
                 }
                 } catch (e: Exception) {
                     Live.finish(context, false, false)
+                    left = 0
                     throw e
                 }
                 if (--left == 0) {
@@ -264,7 +269,7 @@ class LocalSend(private val context: Context) {
                     if (saved.isEmpty()) null else ({ context.contentResolver.openInputStream(Uri.parse(saved))!! }))
                 reply(200)
             }
-            "cancel" -> { files.clear(); reply(200) }
+            "cancel" -> { files.clear(); left = 0; reply(200) }
             else -> reply(404)
         }
     }

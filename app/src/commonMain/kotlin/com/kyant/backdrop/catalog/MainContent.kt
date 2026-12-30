@@ -137,21 +137,8 @@ fun MainContent() {
                     0 -> {
                     }
                     1 -> {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                listOf("File", "Media", "Dán", "Văn bản", "Thư mục", "Ứng dụng").chunked(3).forEachIndexed { r, row ->
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        row.forEachIndexed { i, label ->
-                                            LiquidButton({ Share.pickKind(r * 3 + i) }, background) { BasicText(label, style = style(2)) }
-                                        }
-                                    }
-                                }
-                                BasicText("Đã chọn: ${Share.picked} mục", style = style(1))
-                                if (Share.picked > 0) LiquidButton({ Share.clear() }, background) { BasicText("Bỏ chọn", style = style(2)) }
-                            }
-                        }
-                        item { button("Làm mới") { Share.scan() } }
-                        item { NearbyDevices() }
+                        item { SendPicker(background) }
+                        item { NearbyList(background) }
                     }
                 }
                 item { BasicText(Share.status, style = style(1)) }
@@ -491,23 +478,3 @@ private fun HistorySheet(sent: Boolean, onClose: () -> Unit) {
     }
 }
 
-@Composable
-private fun NearbyDevices() {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(36.dp))
-        .background(if (isSystemInDarkTheme()) Color(0xFF1C1C1E) else Color.White)
-        .padding(24.dp).heightIn(min = 320.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        BasicText("Thiết bị lân cận", style = style(1, 18))
-        Share.peers.values.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                row.forEach { p ->
-                    Column(Modifier.width(80.dp).clickable(interactionSource = null, indication = null) { Share.send(p) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(28.dp)).background(Color(com.kyant.backdrop.catalog.Share.accent)))
-                        BasicText(p.alias, style = style(1).copy(color = Color(0xFF808080)), maxLines = 1)
-                    }
-                }
-            }
-        }
-    }
-}
