@@ -237,7 +237,7 @@ class MainActivity : BaseActivity() {
                 else -> net.share(picker.items)
             }
         }
-                setContent { AutoSave(); WithAppleOverscroll { TapEffect { MainContent() } } }
+                setContent { AutoSave(); WithAppleOverscroll { TapEffect { MainContent(); GallerySheet() } } }
     }
 
     private val card by lazy { NfcAdapter.getDefaultAdapter(this) }

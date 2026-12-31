@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.graphics.asImageBitmap
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
@@ -35,6 +36,47 @@ class Picker(private val a: ComponentActivity) {
     }
 
     // Mo Google Photos; may khong co thi dung trinh chon cua he thong
+    private val permission = a.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { load() }
+
+    private fun openGallery() {
+        Gallery.chosen.clear()
+        Gallery.open = true
+        Gallery.hasPhotos = a.packageManager.getLaunchIntentForPackage("com.google.android.apps.photos") != null
+        Gallery.photos = { pickMedia() }
+        Gallery.done = { list -> set(list.mapNotNull { fromUri(Uri.parse(it)) }) }
+        Gallery.thumb = { thumbnail(Uri.parse(it)) }
+        val wanted = if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf("android.permission.READ_MEDIA_IMAGES",
+            "android.permission.READ_MEDIA_VIDEO") else arrayOf("android.permission.READ_EXTERNAL_STORAGE")
+        if (wanted.all { a.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) load()
+        else permission.launch(if (android.os.Build.VERSION.SDK_INT >= 34)
+            wanted + "android.permission.READ_MEDIA_VISUAL_USER_SELECTED" else wanted)
+    }
+
+    private fun load() {
+        Gallery.loading = true
+        kotlin.concurrent.thread {
+            val base = android.provider.MediaStore.Files.getContentUri("external")
+            val list = mutableListOf<Media>()
+            runCatching {
+                a.contentResolver.query(base, arrayOf("_id", "media_type"), "media_type IN (1, 3)", null, "date_added DESC")?.use {
+                    while (it.moveToNext() && list.size < 3000) {
+                        val video = it.getInt(1) == 3
+                        val root = if (video) android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                            else android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                        list.add(Media(android.content.ContentUris.withAppendedId(root, it.getLong(0)).toString(), video))
+                    }
+                }
+            }
+            a.runOnUiThread { Gallery.items = list; Gallery.loading = false }
+        }
+    }
+
+    private fun thumbnail(uri: Uri) = runCatching {
+        val bitmap = if (android.os.Build.VERSION.SDK_INT >= 29) a.contentResolver.loadThumbnail(uri, android.util.Size(320, 320), null)
+            else picture(320) { a.contentResolver.openInputStream(uri)!! }
+        bitmap?.asImageBitmap()
+    }.getOrNull()
+
     private fun pickMedia() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).setType("*/*")
             .setPackage("com.google.android.apps.photos")
@@ -79,7 +121,7 @@ class Picker(private val a: ComponentActivity) {
     fun pick(kind: Int) {
         when (kind) {
             0 -> files.launch(arrayOf("*/*"))
-            1 -> pickMedia()
+            1 -> openGallery()
             2 -> {
                 val clip = (a.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)
                 val value = clip?.coerceToText(a)?.toString().orEmpty()
