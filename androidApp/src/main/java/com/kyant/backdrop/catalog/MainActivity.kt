@@ -246,11 +246,11 @@ class MainActivity : BaseActivity() {
     private var reading = false
     private val roles = object : Runnable {
         override fun run() {
-            val want = !NfcShare.active
+            val want = NfcShare.active
             if (want != reading) card?.let {
                 reading = want
                 if (want) it.enableReaderMode(this@MainActivity, { tag -> read(tag) },
-                    NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B, null)
+                    NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK, null)
                 else it.disableReaderMode(this@MainActivity)
             }
             window.decorView.postDelayed(this, 500)
@@ -258,9 +258,23 @@ class MainActivity : BaseActivity() {
     }
 
     private fun read(tag: Tag) {
-        val link = Ndef.get(tag)?.cachedNdefMessage?.records?.firstOrNull()?.toUri()
-        if (link?.scheme == "lsglass") runOnUiThread { net.pull(link) }
-        else Share.status = "Máy kia chưa bấm Chạm NFC, hãy thử lại"
+        val iso = android.nfc.tech.IsoDep.get(tag) ?: return
+        fun ok(r: ByteArray) = r.size >= 2 && r[r.size - 2] == 0x90.toByte() && r[r.size - 1] == 0.toByte()
+        runCatching {
+            iso.connect()
+            iso.timeout = 3000
+            val aid = byteArrayOf(0xF0.toByte(), 0x4C, 0x53, 0x47, 0x4C, 0x41, 0x53, 0x53)
+            if (!ok(iso.transceive(byteArrayOf(0, 0xA4.toByte(), 4, 0, 8) + aid))) {
+                Share.status = "Máy kia chưa cài bản LocalSend Glass mới"
+                return
+            }
+            // Link phai vua mot goi NFC (duoi 256 byte)
+            val link = NfcShare.link.replace(Regex("name=.*"), "name=" + Uri.encode(Share.alias.take(12))).toByteArray()
+            val reply = iso.transceive(byteArrayOf(0x80.toByte(), 1, 0, 0, link.size.toByte()) + link)
+            Share.status = if (ok(reply)) "Đã chạm, chờ máy kia nhận" else "Máy kia không nhận, hãy chạm lại"
+            if (ok(reply)) Share.vibrate()
+            iso.close()
+        }.onFailure { Share.status = "Chạm chưa đủ lâu, hãy thử lại" }
     }
 
     private fun applyIcon(color: Long) {

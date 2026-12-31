@@ -24,7 +24,18 @@ class NfcService : HostApduService() {
     private fun hex(s: String) = s.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
     override fun processCommandApdu(apdu: ByteArray, extras: Bundle?): ByteArray {
-        if (!NfcShare.active || apdu.size < 5) return fail
+        if (apdu.size < 5) return fail
+        val raw = apdu.joinToString("") { "%02X".format(it) }
+        if (raw.startsWith("00A4040008F04C53474C415353")) return ok
+        if (raw.startsWith("8001")) {
+            val length = apdu[4].toInt() and 0xFF
+            if (apdu.size < 5 + length) return fail
+            val link = android.net.Uri.parse(String(apdu, 5, length))
+            if (link.scheme != "lsglass") return fail
+            openReceiver(link)
+            return ok
+        }
+        if (!NfcShare.active) return fail
         val data = apdu.joinToString("") { "%02X".format(it) }
         return when {
             data.startsWith("00A4040007D2760000850101") -> ok
@@ -40,6 +51,24 @@ class NfcService : HostApduService() {
                 if (from > file.size) fail else file.copyOfRange(from, minOf(from + len, file.size)) + ok
             }
             else -> fail
+        }
+    }
+
+    private fun openReceiver(link: android.net.Uri) {
+        val open = android.content.Intent(android.content.Intent.ACTION_VIEW, link, this, NfcOpenActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Mo thang duoc khi co quyen ve tren ung dung khac; khong co thi bam vao thong bao
+        if (android.provider.Settings.canDrawOverlays(this)) startActivity(open)
+        else if (android.os.Build.VERSION.SDK_INT >= 26) {
+            val manager = getSystemService(android.app.NotificationManager::class.java)
+            manager.createNotificationChannel(android.app.NotificationChannel("tap", "Chạm NFC",
+                android.app.NotificationManager.IMPORTANCE_HIGH))
+            manager.notify(6, android.app.Notification.Builder(this, "tap")
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle("Có máy muốn gửi tệp").setContentText("Bấm để nhận").setAutoCancel(true)
+                .setContentIntent(android.app.PendingIntent.getActivity(this, 6, open,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE))
+                .build())
         }
     }
 
