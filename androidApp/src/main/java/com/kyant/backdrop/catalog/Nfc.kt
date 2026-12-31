@@ -58,8 +58,8 @@ class NfcService : HostApduService() {
         val open = android.content.Intent(android.content.Intent.ACTION_VIEW, link, this, NfcOpenActivity::class.java)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         // Mo thang duoc khi co quyen ve tren ung dung khac; khong co thi bam vao thong bao
-        if (android.provider.Settings.canDrawOverlays(this)) startActivity(open)
-        else if (android.os.Build.VERSION.SDK_INT >= 26) {
+        runCatching { startActivity(open) }
+        if (!android.provider.Settings.canDrawOverlays(this) && android.os.Build.VERSION.SDK_INT >= 26) {
             val manager = getSystemService(android.app.NotificationManager::class.java)
             manager.createNotificationChannel(android.app.NotificationChannel("tap", "Chạm NFC",
                 android.app.NotificationManager.IMPORTANCE_HIGH))
