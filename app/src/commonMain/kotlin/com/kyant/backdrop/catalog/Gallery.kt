@@ -74,8 +74,8 @@ fun GallerySheet() {
                 Modifier.align(Alignment.Center), style = style(1))
             LiquidButton({ Gallery.open = false }, layer, Modifier.align(Alignment.TopStart).padding(14.dp).size(48.dp),
                 horizontalPadding = 0.dp) { BasicText("✕", style = style(2, 17)) }
-            if (Gallery.hasPhotos) LiquidButton({ Gallery.open = false; Gallery.photos() }, layer,
-                Modifier.align(Alignment.TopEnd).padding(14.dp)) { BasicText("Google Photos", style = style(2, 14)) }
+            LiquidButton({ Gallery.open = false; Gallery.photos() }, layer,
+                Modifier.align(Alignment.TopEnd).padding(14.dp)) { BasicText("Trình chọn Android", style = style(2, 14)) }
             if (Gallery.chosen.isNotEmpty()) LiquidButton({ Gallery.done(Gallery.chosen.toList()); Gallery.open = false }, layer,
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 20.dp).width(220.dp),
                 tint = Color(Share.accent)) {

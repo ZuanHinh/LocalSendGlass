@@ -38,6 +38,10 @@ class Picker(private val a: ComponentActivity) {
     // Mo Google Photos; may khong co thi dung trinh chon cua he thong
     private val permission = a.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { load() }
 
+    private val systemPicker = a.registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        if (uris.isNotEmpty()) set(uris.mapNotNull(::fromUri))
+    }
+
     private fun openGallery() {
         Gallery.chosen.clear()
         Gallery.open = true
@@ -78,14 +82,8 @@ class Picker(private val a: ComponentActivity) {
     }.getOrNull()
 
     private fun pickMedia() {
-        val intent = Intent(Intent.ACTION_GET_CONTENT).setType("*/*")
-            .setPackage("com.google.android.apps.photos")
-            .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
-            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        runCatching { photos.launch(intent) }.onFailure {
-            Share.status = "Không mở được Google Photos"
-            files.launch(arrayOf("image/*", "video/*"))
-        }
+        systemPicker.launch(androidx.activity.result.PickVisualMediaRequest(
+            ActivityResultContracts.PickVisualMedia.ImageAndVideo))
     }
 
     private fun fromUri(uri: Uri) = a.contentResolver.query(uri, null, null, null, null)?.use {
