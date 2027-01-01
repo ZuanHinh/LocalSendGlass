@@ -407,8 +407,7 @@ class LocalSend(private val context: Context) {
         val p = Peer("Máy gửi", ip, port, true, link.getQueryParameter("fp") ?: return@guard)
         Share.status = "Đang kết nối qua NFC"
         val (status, _) = post(p, "pull?code=${link.getQueryParameter("code")}", info())
-        if (status == 200) Share.tap(link.getQueryParameter("name") ?: "Máy gửi")
-        else Share.status = "Máy gửi ${explain(status)}"
+        if (status != 200) Share.status = "Máy gửi ${explain(status)}"
     } } }
 
     // Cập nhật trạng thái hiển thị mỗi 2 giây

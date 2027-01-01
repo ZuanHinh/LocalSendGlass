@@ -31,14 +31,14 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 object PopupGlass {
-    var behind by mutableFloatStateOf(60f)
+    var behind by mutableFloatStateOf(20f)
     var opacity by mutableFloatStateOf(80f)
     var blur by mutableFloatStateOf(8f)
     var lensHeight by mutableFloatStateOf(16f)
     var lensAmount by mutableFloatStateOf(32f)
     var corner by mutableFloatStateOf(40f)
     var preview by mutableFloatStateOf(35f)
-    var delayMs by mutableFloatStateOf(900f)
+    var delayMs by mutableFloatStateOf(250f)
 }
 
 // Hat li ti bay ngau nhien kieu spoiler
@@ -79,6 +79,7 @@ fun ReceiveCard(afterEffect: Boolean, onOpen: () -> Unit, onClose: () -> Unit) {
     }
     fun close() {
         scope.launch {
+            Share.dismissing()
             slide.animateTo(1f, tween(280, easing = FastOutLinearInEasing))
             onClose()
         }

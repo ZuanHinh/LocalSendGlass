@@ -36,17 +36,34 @@ class NfcOpenActivity : BaseActivity() {
         if (link != null) {
             RecvService.hold()
             holding = true
-            net.start()
         }
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            window.attributes = window.attributes.apply { blurBehindRadius = PopupGlass.behind.toInt().coerceIn(0, 150) }
-        }
+            window.attributes = window.attributes.apply { blurBehindRadius = 0 }
+            val full = PopupGlass.behind.coerceIn(0f, 60f) * resources.displayMetrics.density
+            var now = 0f
+            fun blurTo(target: Float, time: Long) {
+                android.animation.ValueAnimator.ofFloat(now, target).apply {
+                    duration = time
+                    addUpdateListener {
+                        now = it.animatedValue as Float
+                        window.attributes = window.attributes.apply { blurBehindRadius = now.toInt() }
+                    }
+                    start()
+                }
+            }
+            blurTo(full, 900)
+            Share.dismissing = { blurTo(0f, 280) }
+        } else Share.dismissing = {}
         setContent { TapEffect { ReceiveCard(!incoming, { open() }, { leave() }) } }
         if (demo) {
             showDemo()
             Share.tap("Thiết bị mẫu")
-        } else if (!incoming) net.pull(link!!)
+        } else if (!incoming) {
+            Share.tap(link!!.getQueryParameter("name") ?: "")
+            // Ve khung dau tien truoc, roi moi mo mang
+            window.decorView.post { net.start(); net.pull(link) }
+        }
     }
 
     private var holding = false
