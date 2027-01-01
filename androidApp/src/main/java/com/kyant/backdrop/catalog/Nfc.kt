@@ -56,7 +56,7 @@ class NfcService : HostApduService() {
 
     private fun openReceiver(link: android.net.Uri) {
         val open = android.content.Intent(android.content.Intent.ACTION_VIEW, link, this, NfcOpenActivity::class.java)
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
         // Mo thang duoc khi co quyen ve tren ung dung khac; khong co thi bam vao thong bao
         runCatching { startActivity(open) }
         if (!android.provider.Settings.canDrawOverlays(this) && android.os.Build.VERSION.SDK_INT >= 26) {

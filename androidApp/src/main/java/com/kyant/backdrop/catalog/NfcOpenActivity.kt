@@ -16,6 +16,8 @@ class NfcOpenActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
         val demo = intent.getBooleanExtra("demo", false)
         val incoming = intent.getBooleanExtra("incoming", false)
         val link = if (demo || incoming) null else find()

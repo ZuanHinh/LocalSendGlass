@@ -38,7 +38,7 @@ object PopupGlass {
     var lensAmount by mutableFloatStateOf(32f)
     var corner by mutableFloatStateOf(40f)
     var preview by mutableFloatStateOf(35f)
-    var delayMs by mutableFloatStateOf(250f)
+    var delayMs by mutableFloatStateOf(900f)
 }
 
 // Hat li ti bay ngau nhien kieu spoiler
