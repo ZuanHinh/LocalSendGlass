@@ -59,8 +59,10 @@ fun InCard(modifier: Modifier) {
     AnimatedVisibility(visible, modifier, enter = slideInVertically { it } + fadeIn(),
         exit = slideOutVertically { it } + fadeOut()) {
         val layer = rememberLayerBackdrop()
+        val dark = androidx.compose.foundation.isSystemInDarkTheme()
+        val fg = if (dark) Color.White else Color.Black
         val white = style(1, 14)
-        val gray = white.copy(color = Color(0xFF6C6C70))
+        val gray = white.copy(color = if (dark) Color(0xFFAEAEB2) else Color(0xFF6C6C70))
         val onAccent = if (Share.accent == 0xFFD1D1D6) Color.Black else Color.White
         fun close() {
             if (Share.ask != null) Share.answer(false)
@@ -70,13 +72,13 @@ fun InCard(modifier: Modifier) {
         Box(Modifier.fillMaxWidth().shadow(18.dp, RoundedCornerShape(28.dp))
             .border(2.dp, Color(Share.accent), RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp))) {
             Box(Modifier.matchParentSize().layerBackdrop(layer)
-                .background(Color.White))
+                .background(if (dark) Color(0xFF2C2C2E) else Color.White))
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val text = Share.message
                 if (text != null) {
                     BasicText("Từ ${Share.from} · Văn bản", style = gray)
                     Box(Modifier.heightIn(max = 130.dp).verticalScroll(rememberScrollState())) {
-                        SelectionContainer { BasicText(text, style = style(1, 16).copy(color = Color.Black)) }
+                        SelectionContainer { BasicText(text, style = style(1, 16).copy(color = fg)) }
                     }
                 } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Color.Gray.copy(alpha = 0.15f)),
@@ -93,7 +95,7 @@ fun InCard(modifier: Modifier) {
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         BasicText(if (Share.fileCount > 1) "${Share.fileCount} tệp" else Share.fileLabel,
-                            style = style(0, 16).copy(color = Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            style = style(0, 16).copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val size = if (Share.fileSize < 1048576) "${Share.fileSize / 1024} KB"
                             else "${(Share.fileSize * 10 / 1048576) / 10.0} MB"
                         BasicText("Từ ${Share.from} · $size", style = gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -102,8 +104,8 @@ fun InCard(modifier: Modifier) {
                 }
                 if (text == null && Share.ask == null) Wave(Share.progress)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LiquidButton({ close() }, layer, Modifier.weight(1f), surfaceColor = Color(0xFFE5E5EA), ownSurface = true) {
-                        BasicText(if (Share.ask != null) "Từ chối" else "Đóng", style = style(2).copy(color = Color.Black))
+                    LiquidButton({ close() }, layer, Modifier.weight(1f), surfaceColor = if (dark) Color(0xFF48484A) else Color(0xFFE5E5EA), ownSurface = true) {
+                        BasicText(if (Share.ask != null) "Từ chối" else "Đóng", style = style(2).copy(color = fg))
                     }
                     if (Share.ask != null) LiquidButton({ Share.cardOpen = true; Share.answer(true) }, layer, Modifier.weight(1f), tint = Color(Share.accent), ownSurface = true) {
                         BasicText("Đồng ý", style = style(2).copy(color = onAccent))
