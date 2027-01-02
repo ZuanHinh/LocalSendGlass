@@ -112,33 +112,46 @@ fun ReceiveCard(afterEffect: Boolean, onOpen: () -> Unit, onClose: () -> Unit) {
                     lens(PopupGlass.lensHeight.dp.toPx(), PopupGlass.lensAmount.dp.toPx())
                 }, onDrawSurface = { drawRect(base.copy(alpha = half)) })
                 .then(light.modifier).then(light.gestureModifier)
-                .padding(22.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-                BasicText(if (Share.message != null) "Từ ${Share.from}" else Share.ask ?: Share.status.ifEmpty { "Đang kết nối" }, style = style(1, 17))
-                Share.message?.let { text ->
-                    Box(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState())) { BasicText(text, style = style(1, 16)) }
-                    LiquidButton({ Share.copy(text) }, layer) { BasicText("Sao chép", style = style(2)) }
-                }
+                .padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
                 val image = Share.received ?: Share.preview
-                if (image != null) Box(Modifier.size(220.dp, 260.dp).clip(RoundedCornerShape(24.dp))) {
-                    val sharp = Share.received != null
-                    Image(image, "Xem trước", Modifier.fillMaxSize().blur(if (sharp) 0.dp else 18.dp),
-                        contentScale = ContentScale.Crop)
-                    if (!sharp) Particles(Modifier.fillMaxSize())
-                    if (Share.isVideo) BasicText("▶ Video", Modifier.align(Alignment.BottomStart).padding(10.dp)
-                        .clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(10.dp, 4.dp),
-                        style = style(1, 13).copy(color = Color.White))
+                val accent = Color(Share.accent)
+                val onAccent = if (Share.accent == 0xFFD1D1D6) Color.Black else Color.White
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    if (image != null) Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))) {
+                        val sharp = Share.received != null
+                        Image(image, "Xem trước", Modifier.fillMaxSize().blur(if (sharp) 0.dp else 6.dp),
+                            contentScale = ContentScale.Crop)
+                        if (!sharp) Particles(Modifier.fillMaxSize())
+                        if (Share.isVideo) BasicText("▶", Modifier.align(Alignment.BottomStart).padding(6.dp),
+                            style = style(1, 12).copy(color = Color.White))
+                    }
+                    BasicText(if (Share.message != null) "Từ ${Share.from}" else Share.ask ?: Share.status.ifEmpty { "Đang kết nối" },
+                        Modifier.weight(1f), style = style(0, 16))
                 }
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.Gray.copy(alpha = 0.3f))) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(Share.progress.coerceIn(0f, 1f)).background(Color(com.kyant.backdrop.catalog.Share.accent)))
+                Share.message?.let { text ->
+                    Box(Modifier.fillMaxWidth().heightIn(max = 140.dp).verticalScroll(rememberScrollState())) {
+                        BasicText(text, style = style(1, 16))
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (Share.ask == null && Share.message == null)
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.Gray.copy(alpha = 0.3f))) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(Share.progress.coerceIn(0f, 1f)).background(accent))
+                    }
+                // Nut chinh to dac mau app, nut phu to nhat cung mau
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                    val soft = accent.copy(alpha = 0.18f)
+                    val wide = Modifier.weight(1f).height(50.dp)
+                    val plain = style(2, 16).copy(color = if (dark) Color.White else Color.Black)
+                    val strong = style(2, 16).copy(color = onAccent)
+                    val message = Share.message
                     if (Share.ask != null) {
-                        LiquidButton({ Share.answer(false); close() }, layer) { BasicText("Từ chối", style = style(2)) }
-                        LiquidButton({ Share.answer(true) }, layer) { BasicText("Đồng ý", style = style(2)) }
+                        LiquidButton({ Share.answer(false); close() }, layer, wide, surfaceColor = soft) { BasicText("Hủy", style = plain) }
+                        LiquidButton({ Share.answer(true) }, layer, wide, tint = accent) { BasicText("Nhận", style = strong) }
                     } else {
-                        LiquidButton({ close() }, layer) { BasicText("Đóng", style = style(2)) }
-                        if (Share.done && Share.lastUri.isNotEmpty())
-                            LiquidButton(onOpen, layer) { BasicText("Mở", style = style(2)) }
+                        LiquidButton({ close() }, layer, wide, surfaceColor = soft) { BasicText("Đóng", style = plain) }
+                        if (message != null) LiquidButton({ Share.copy(message) }, layer, wide, tint = accent) { BasicText("Sao chép", style = strong) }
+                        else if (Share.done && Share.lastUri.isNotEmpty())
+                            LiquidButton(onOpen, layer, wide, tint = accent) { BasicText("Mở", style = strong) }
                     }
                 }
             }
